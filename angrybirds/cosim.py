@@ -29,6 +29,7 @@ from .levels import BlockSpec, Level, PigSpec
 from .mj_scene import HIDDEN_Z, SLING_X, angle_quat, build_model, game_to_mj
 from .slingshot import ogden_nominal_stress
 from .tabletop import LAMBDA, SQRT_LAMBDA, TabletopSlingshot
+from .wind import WindField
 from .world import GameWorld
 
 ARM_JOINTS = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll")
@@ -53,6 +54,9 @@ class ShotLog:
     peak_joint_torque: dict = field(default_factory=dict)   # holding torque at full draw
     score: int | None = None
     pigs_killed: int | None = None
+    first_impact: tuple[float, float] | None = None
+    last_traj_x: float | None = None
+    damage_delta: float = 0.0
 
 
 def smoothstep(s: float) -> float:
@@ -182,11 +186,12 @@ class Controller:
 
 class CoSim:
     def __init__(self, level: Level, sim_cfg: SimConfig | None = None,
-                 sling: TabletopSlingshot | None = None):
+                 sling: TabletopSlingshot | None = None,
+                 wind: WindField | None = None):
         self.level = level
         self.cfg = sim_cfg or SimConfig()
         self.sling = sling or TabletopSlingshot()
-        self.gw = GameWorld(level, self.cfg)
+        self.gw = GameWorld(level, self.cfg, wind=wind)
         self.spec, self.m = build_model(level, self.gw.entities)
         self.d = mujoco.MjData(self.m)
         m = self.m
@@ -284,6 +289,8 @@ class CoSim:
             raise RuntimeError("level over")
         if self.bird_mode != "nocked":
             self.reload()
+        self._pre_shot_progress = self.gw.damage_progress()
+        self._pre_shot_pig_xs = [e.body.position.x for e in self.gw.alive("pig")]
         L = self.sling.launch(plan.angle_deg, plan.draw_frac)
         log = ShotLog(plan, planned_game_v=(L.velocity[0] / SQRT_LAMBDA, L.velocity[1] / SQRT_LAMBDA))
         self.logs.append(log)
@@ -362,6 +369,9 @@ class CoSim:
             self.gw.score += UNUSED_BIRD_POINTS * self.gw.birds_left
         log = self.logs[-1]
         log.score, log.pigs_killed = res.score, res.pigs_killed
+        log.first_impact = res.first_impact
+        log.last_traj_x = res.trajectory[-1][0] if res.trajectory else None
+        log.damage_delta = max(0.0, self.gw.damage_progress() - getattr(self, "_pre_shot_progress", 0.0))
         self.bird_mode = "hidden"
         self.status = "cleared!" if cleared else ("out of birds" if self.gw.birds_left == 0 else "shot over")
 
@@ -391,6 +401,9 @@ class CoSim:
         gw = self.gw
         left = "Score\nBirds left\nPigs left\nStatus"
         right = f"{gw.score}\n{gw.birds_left}\n{gw.pigs_left}\n{self.status}"
+        if gw.wind is not None and not gw.wind.is_calm:
+            left += "\nWind"
+            right += f"\n{gw.wind.speed:.1f} m/s @ {gw.wind.angle_deg:+.0f} deg (sh {gw.wind.shear:.2f})"
         if self.logs:
             lg = self.logs[-1]
             left += "\nPlan\nPull force"
@@ -450,11 +463,11 @@ def _launch_for(angle, draw, table):
 
 
 def _score_shot(args):
-    lvl_xml, poses, angle, draw, use_table = args
+    lvl_xml, poses, angle, draw, use_table, wind = args
     lvl = Level.from_xml(lvl_xml)
     table = LaunchTable() if use_table else None
     pos, vel = _launch_for(angle, draw, table)
-    gw = GameWorld(lvl, poses=poses)
+    gw = GameWorld(lvl, poses=poses, wind=wind)
     r = gw.shoot(pos, vel)
     return angle, draw, r.score, r.pigs_killed
 
@@ -469,7 +482,7 @@ def plan_shot(gw: GameWorld, angles=None, draws=None, workers: int | None = None
     draws = np.linspace(0.45, 1.0, 12) if draws is None else draws
     xml = lvl.to_xml()
     use_table = TABLE_PATH.exists()
-    jobs = [(xml, poses, float(a), float(dr), use_table) for a in angles for dr in draws]
+    jobs = [(xml, poses, float(a), float(dr), use_table, gw.wind) for a in angles for dr in draws]
     with ProcessPoolExecutor(max_workers=workers) as ex:
         results = list(ex.map(_score_shot, jobs, chunksize=16))
     # best score; ties -> most pigs, then the flattest shot

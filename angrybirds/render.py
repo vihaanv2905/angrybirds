@@ -77,6 +77,14 @@ def draw(gw, snapshot=None, ax=None, trajectory=None, title=None, xlim=(-3, 50),
     for (mx, my, label) in marks or []:
         ax.plot(mx, my, "x", color="k")
         ax.annotate(label, (mx, my), textcoords="offset points", xytext=(4, 4), fontsize=8)
+    if getattr(gw, "wind", None) is not None and not gw.wind.is_calm:
+        w = gw.wind
+        ax.annotate(
+            "", xy=(6.0 + 0.45 * w.vx, ylim[1] - 1.8 + 0.45 * w.vy),
+            xytext=(6.0, ylim[1] - 1.8),
+            arrowprops=dict(arrowstyle="->", color="#2f6f9f", lw=2.0),
+        )
+        ax.text(2.0, ylim[1] - 1.3, f"Wind: {w.label()}", fontsize=8.5, color="#1f4d70")
     ax.set_xlim(*xlim)
     ax.set_ylim(*ylim)
     ax.set_aspect("equal")

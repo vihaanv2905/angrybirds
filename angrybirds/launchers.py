@@ -49,8 +49,9 @@ class ArmLauncher:
     max_angle = 80.0
     min_draw_frac = 0.45
 
-    def __init__(self, path=TABLE_PATH):
+    def __init__(self, path=TABLE_PATH, min_draw_frac: float = 0.45):
         self.table = LaunchTable(path)
+        self.min_draw_frac = float(min_draw_frac)
 
     def action_to_shot(self, action) -> tuple[float, float]:
         a = min(max(float(action[0]), -1.0), 1.0)
@@ -74,11 +75,11 @@ class ArmLauncher:
                       efficiency=nan, hold_force=nan, peak_accel_g=nan, duration=nan)
 
 
-def make_launcher(name: str):
+def make_launcher(name: str, min_draw_frac: float | None = None):
     """'reel' -> analytic full-size slingshot; 'arm' -> measured SO-101."""
     if name == "reel":
         from .slingshot import Slingshot
-        return Slingshot()
+        return Slingshot() if min_draw_frac is None else Slingshot(min_draw_frac=float(min_draw_frac))
     if name == "arm":
-        return ArmLauncher()
+        return ArmLauncher() if min_draw_frac is None else ArmLauncher(min_draw_frac=float(min_draw_frac))
     raise ValueError(f"unknown launcher {name!r} (use 'reel' or 'arm')")

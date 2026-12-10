@@ -24,6 +24,7 @@ import numpy as np  # noqa: E402
 from angrybirds.cosim import ShotPlan  # noqa: E402
 from angrybirds.levels import STARTER_LEVELS, Level  # noqa: E402
 from angrybirds.show import Show  # noqa: E402
+from angrybirds.wind import CANONICAL_WIND_REGIMES, WindField  # noqa: E402
 
 
 def main():
@@ -31,6 +32,8 @@ def main():
     ap.add_argument("--level", default="L3_reel_tower", help="starter name, level XML, or heldout<k>")
     ap.add_argument("--policy", default=None, help="trained π_aim: runs/<name> or a policy .npz")
     ap.add_argument("--shot", action="append", default=[])
+    ap.add_argument("--wind", default=None, help="SPEED,ANGLE_DEG[,SHEAR] e.g. 5.0,180,0.3")
+    ap.add_argument("--wind-regime", default=None, choices=list(CANONICAL_WIND_REGIMES))
     ap.add_argument("--out", default="docs/img/so101_live.mp4")
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--slowmo", type=float, default=2.0, help="video plays this much slower than real time")
@@ -47,7 +50,13 @@ def main():
     if args.policy:
         from angrybirds.policy import NumpyPolicy
         policy = NumpyPolicy(args.policy)
-    show = Show(level, plans=[ShotPlan(*map(float, s.split(","))) for s in args.shot], policy=policy)
+    wind = None
+    if args.wind:
+        parts = [float(x) for x in args.wind.split(",")]
+        wind = WindField(speed=parts[0], angle_deg=parts[1], shear=parts[2] if len(parts) > 2 else 0.0)
+    elif args.wind_regime:
+        wind = CANONICAL_WIND_REGIMES[args.wind_regime]
+    show = Show(level, plans=[ShotPlan(*map(float, s.split(","))) for s in args.shot], policy=policy, wind=wind)
     sim = show.sim
     W, H = 960, 540
     r_main = mujoco.Renderer(sim.m, H, W)

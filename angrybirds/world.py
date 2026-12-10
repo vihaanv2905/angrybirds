@@ -19,6 +19,7 @@ from .config import (BLOCK_POINTS, BLOCK_TYPES, CIRCLE_BLOCKS, GRAVITY, GROUND_F
                      MATERIALS, PIG_POINTS, PIG_TYPES, RED_BIRD, TRIANGLE_BLOCKS,
                      WORLD_X_MAX, WORLD_X_MIN, WORLD_Y_MIN, SimConfig)
 from .levels import Level
+from .wind import WindField
 
 
 @dataclass(eq=False)
@@ -95,12 +96,16 @@ class _DamageListener(b2ContactListener):
 
 class GameWorld:
     def __init__(self, level: Level, cfg: SimConfig | None = None, settle: bool = True,
-                 poses: list[tuple[float, float, float]] | None = None):
+                 poses: list[tuple[float, float, float]] | None = None,
+                 wind: WindField | None = None,
+                 micro_gust: tuple[float, float] = (0.0, 0.0)):
         """Build `level`. If `poses` (from `settled_poses()`) is given, bodies
         start at those settled poses, asleep, and no settling is simulated:
         identical start state, and much faster for repeated shots."""
         self.level = level
         self.cfg = cfg or SimConfig()
+        self.wind: WindField | None = wind
+        self.micro_gust: tuple[float, float] = micro_gust
         self.dt = 1.0 / self.cfg.hz
         self.time = 0.0
         self.score = 0
@@ -120,6 +125,24 @@ class GameWorld:
             self.settle(0.0)
         elif settle:
             self.settle()
+        self.init_pig_hp = sum(e.max_hp for e in self.entities if e.kind == "pig")
+        self.init_block_hp = sum(e.max_hp for e in self.entities if e.kind == "block")
+
+    def set_wind(self, wind: WindField | None,
+                 micro_gust: tuple[float, float] = (0.0, 0.0)) -> None:
+        """Update active wind field and optional per-shot micro-gust."""
+        self.wind = wind
+        self.micro_gust = micro_gust
+
+    def damage_progress(self) -> float:
+        """Continuous structural + pig damage potential Phi(s) in [0, 1] for PBRS."""
+        pig_rem = sum(max(e.hp, 0.0) for e in self.entities if e.alive and e.kind == "pig")
+        blk_rem = sum(max(e.hp, 0.0) for e in self.entities if e.alive and e.kind == "block")
+        pig_frac = 1.0 - (pig_rem / self.init_pig_hp) if self.init_pig_hp > 0 else 1.0
+        if self.init_block_hp > 0:
+            blk_frac = 1.0 - (blk_rem / self.init_block_hp)
+            return float(0.75 * pig_frac + 0.25 * blk_frac)
+        return float(pig_frac)
 
     def close(self) -> None:
         """Free the Box2D world. Safe to call twice; also run on deletion."""
@@ -201,13 +224,25 @@ class GameWorld:
 
     # ------------------------------------------------------------ simulation
     def _step(self) -> list[ScoreEvent]:
-        if self._bird is not None and self.cfg.drag:
+        if self._bird is not None:
             b = self._bird.body
-            v = b.linearVelocity
-            speed = v.length
-            if speed > 0:
-                k = self.cfg.drag_k * b.mass * speed
-                b.ApplyForceToCenter((-k * v.x, -k * v.y), True)
+            if self.wind is not None and (not self.wind.is_calm or self.micro_gust != (0.0, 0.0) or self.cfg.drag):
+                v = b.linearVelocity
+                p = b.position
+                ax, ay = self.wind.accel(
+                    v.x, v.y, p.y,
+                    still_air_drag=self.cfg.drag,
+                    drag_k=self.cfg.drag_k,
+                    micro_dv=self.micro_gust,
+                )
+                if ax != 0.0 or ay != 0.0:
+                    b.ApplyForceToCenter((b.mass * ax, b.mass * ay), True)
+            elif self.cfg.drag:
+                v = b.linearVelocity
+                speed = v.length
+                if speed > 0:
+                    k = self.cfg.drag_k * b.mass * speed
+                    b.ApplyForceToCenter((-k * v.x, -k * v.y), True)
         self.world.Step(self.dt, self.cfg.velocity_iters, self.cfg.position_iters)
         self.time += self.dt
         events = []

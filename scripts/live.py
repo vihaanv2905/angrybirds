@@ -32,6 +32,7 @@ import mujoco.viewer  # noqa: E402
 from angrybirds.cosim import ShotPlan  # noqa: E402
 from angrybirds.levels import STARTER_LEVELS, Level  # noqa: E402
 from angrybirds.show import Show  # noqa: E402
+from angrybirds.wind import CANONICAL_WIND_REGIMES, WindField  # noqa: E402
 
 FPS = 60
 
@@ -41,6 +42,9 @@ def parse_args():
     ap.add_argument("--level", default="L3_reel_tower")
     ap.add_argument("--policy", default=None, help="trained π_aim: runs/<name> or a policy .npz")
     ap.add_argument("--shot", action="append", default=[], help="ANGLE,DRAW e.g. 45,0.9")
+    ap.add_argument("--wind", default=None, help="SPEED,ANGLE_DEG[,SHEAR] e.g. 5.0,180,0.3")
+    ap.add_argument("--wind-regime", default=None, choices=list(CANONICAL_WIND_REGIMES),
+                    help="named canonical wind regime")
     ap.add_argument("--slowmo", type=float, default=1.0)
     ap.add_argument("--workers", type=int, default=None)
     return ap.parse_args()
@@ -58,7 +62,13 @@ def main():
         from angrybirds.policy import NumpyPolicy
         policy = NumpyPolicy(args.policy)
         print("aiming with", policy.path)
-    show = Show(load_level(args.level), plans=plans, workers=args.workers, policy=policy)
+    wind = None
+    if args.wind:
+        parts = [float(x) for x in args.wind.split(",")]
+        wind = WindField(speed=parts[0], angle_deg=parts[1], shear=parts[2] if len(parts) > 2 else 0.0)
+    elif args.wind_regime:
+        wind = CANONICAL_WIND_REGIMES[args.wind_regime]
+    show = Show(load_level(args.level), plans=plans, workers=args.workers, policy=policy, wind=wind)
     sim = show.sim
     paused = {"on": False}
 

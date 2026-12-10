@@ -11,14 +11,16 @@ import threading
 
 from .cosim import CoSim, ShotPlan, plan_shot
 from .levels import Level
+from .wind import WindField
 
 
 class Show:
     def __init__(self, level: Level, plans: list[ShotPlan] | None = None,
-                 workers: int | None = None, pause: float = 0.8, policy=None):
+                 workers: int | None = None, pause: float = 0.8, policy=None,
+                 wind: WindField | None = None):
         """policy: optional angrybirds.policy.NumpyPolicy (a trained π_aim,
         launcher 'arm'). It aims every bird; otherwise the grid planner does."""
-        self.sim = CoSim(level)
+        self.sim = CoSim(level, wind=wind)
         self.fixed = list(plans or [])
         self.policy = policy
         if policy is not None and policy.launcher_name != "arm":
@@ -64,7 +66,19 @@ class Show:
             self._idle_since = None
             return
         if self.policy is not None:
-            angle, draw = self.policy.shot(gw)
+            prev_shot = None
+            if sim.logs:
+                lg = sim.logs[-1]
+                imp_x = lg.first_impact[0] if lg.first_impact else (lg.last_traj_x or 0.0)
+                pig_xs = getattr(sim, "_pre_shot_pig_xs", None) or [e.body.position.x for e in gw.alive("pig")]
+                miss_dx = min((imp_x - px for px in pig_xs), key=abs) if pig_xs else 0.0
+                prev_shot = {
+                    "action": self.policy.launcher.shot_to_action(lg.plan.angle_deg, lg.plan.draw_frac),
+                    "impact_x": imp_x,
+                    "miss_dx": miss_dx,
+                    "damage_delta": lg.damage_delta,
+                }
+            angle, draw = self.policy.shot(gw, prev_shot=prev_shot)
             sim.fire(ShotPlan(angle, draw))
             self._planned_score = None
             self._idle_since = None
