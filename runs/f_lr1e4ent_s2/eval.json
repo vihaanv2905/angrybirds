@@ -1,0 +1,1003 @@
+{
+  "starter": [
+    {
+      "level": "L1_open_pig",
+      "score": 25000,
+      "cleared": true,
+      "max_score": 25000,
+      "shots": [
+        {
+          "angle": 8.56,
+          "draw": 1.0,
+          "points": 25000,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "L2_wood_shelter",
+      "score": 31000,
+      "cleared": true,
+      "max_score": 31500,
+      "shots": [
+        {
+          "angle": 20.92,
+          "draw": 1.0,
+          "points": 31000,
+          "pigs_killed": 2
+        }
+      ]
+    },
+    {
+      "level": "L3_reel_tower",
+      "score": 42500,
+      "cleared": true,
+      "max_score": 44500,
+      "shots": [
+        {
+          "angle": 23.95,
+          "draw": 1.0,
+          "points": 42500,
+          "pigs_killed": 4
+        }
+      ]
+    },
+    {
+      "level": "L4_fortress",
+      "score": 12500,
+      "cleared": false,
+      "max_score": 38500,
+      "shots": [
+        {
+          "angle": 59.73,
+          "draw": 1.0,
+          "points": 6000,
+          "pigs_killed": 1
+        },
+        {
+          "angle": 25.39,
+          "draw": 1.0,
+          "points": 1500,
+          "pigs_killed": 0
+        },
+        {
+          "angle": 27.42,
+          "draw": 1.0,
+          "points": 5000,
+          "pigs_killed": 1
+        }
+      ]
+    }
+  ],
+  "heldout": [
+    {
+      "level": "gen_178690845",
+      "score": 37000,
+      "cleared": true,
+      "max_score": 48500,
+      "shots": [
+        {
+          "angle": 28.13,
+          "draw": 1.0,
+          "points": 9500,
+          "pigs_killed": 1
+        },
+        {
+          "angle": 22.85,
+          "draw": 1.0,
+          "points": 27500,
+          "pigs_killed": 3
+        }
+      ]
+    },
+    {
+      "level": "gen_088292216",
+      "score": 43500,
+      "cleared": true,
+      "max_score": 47000,
+      "shots": [
+        {
+          "angle": 19.58,
+          "draw": 1.0,
+          "points": 43500,
+          "pigs_killed": 4
+        }
+      ]
+    },
+    {
+      "level": "gen_149158697",
+      "score": 35500,
+      "cleared": true,
+      "max_score": 37000,
+      "shots": [
+        {
+          "angle": 16.84,
+          "draw": 1.0,
+          "points": 35500,
+          "pigs_killed": 2
+        }
+      ]
+    },
+    {
+      "level": "gen_896636591",
+      "score": 25000,
+      "cleared": true,
+      "max_score": 25500,
+      "shots": [
+        {
+          "angle": 12.83,
+          "draw": 1.0,
+          "points": 25000,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_892003844",
+      "score": 28000,
+      "cleared": true,
+      "max_score": 38500,
+      "shots": [
+        {
+          "angle": 14.63,
+          "draw": 1.0,
+          "points": 12500,
+          "pigs_killed": 2
+        },
+        {
+          "angle": 12.32,
+          "draw": 1.0,
+          "points": 15500,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_502140051",
+      "score": 21000,
+      "cleared": false,
+      "max_score": 47000,
+      "shots": [
+        {
+          "angle": 26.4,
+          "draw": 1.0,
+          "points": 8000,
+          "pigs_killed": 1
+        },
+        {
+          "angle": 22.7,
+          "draw": 1.0,
+          "points": 7000,
+          "pigs_killed": 1
+        },
+        {
+          "angle": 16.22,
+          "draw": 1.0,
+          "points": 6000,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_646379871",
+      "score": 26000,
+      "cleared": true,
+      "max_score": 26000,
+      "shots": [
+        {
+          "angle": 34.55,
+          "draw": 1.0,
+          "points": 26000,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_950676117",
+      "score": 40500,
+      "cleared": true,
+      "max_score": 51500,
+      "shots": [
+        {
+          "angle": 22.14,
+          "draw": 1.0,
+          "points": 24500,
+          "pigs_killed": 4
+        },
+        {
+          "angle": 9.89,
+          "draw": 1.0,
+          "points": 16000,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_580620139",
+      "score": 30500,
+      "cleared": true,
+      "max_score": 45500,
+      "shots": [
+        {
+          "angle": 22.79,
+          "draw": 1.0,
+          "points": 12000,
+          "pigs_killed": 2
+        },
+        {
+          "angle": 23.58,
+          "draw": 1.0,
+          "points": 18500,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_039321035",
+      "score": 25500,
+      "cleared": true,
+      "max_score": 27000,
+      "shots": [
+        {
+          "angle": 16.44,
+          "draw": 1.0,
+          "points": 25500,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_655283058",
+      "score": 30500,
+      "cleared": true,
+      "max_score": 47500,
+      "shots": [
+        {
+          "angle": 22.23,
+          "draw": 1.0,
+          "points": 13500,
+          "pigs_killed": 2
+        },
+        {
+          "angle": 22.71,
+          "draw": 1.0,
+          "points": 17000,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_836427488",
+      "score": 21500,
+      "cleared": true,
+      "max_score": 32000,
+      "shots": [
+        {
+          "angle": 17.56,
+          "draw": 1.0,
+          "points": 6000,
+          "pigs_killed": 1
+        },
+        {
+          "angle": 16.04,
+          "draw": 1.0,
+          "points": 15500,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_677739008",
+      "score": 21500,
+      "cleared": true,
+      "max_score": 33000,
+      "shots": [
+        {
+          "angle": 22.63,
+          "draw": 1.0,
+          "points": 500,
+          "pigs_killed": 0
+        },
+        {
+          "angle": 21.66,
+          "draw": 1.0,
+          "points": 21000,
+          "pigs_killed": 2
+        }
+      ]
+    },
+    {
+      "level": "gen_1054585425",
+      "score": 35500,
+      "cleared": true,
+      "max_score": 38000,
+      "shots": [
+        {
+          "angle": 27.64,
+          "draw": 1.0,
+          "points": 35500,
+          "pigs_killed": 3
+        }
+      ]
+    },
+    {
+      "level": "gen_886911474",
+      "score": 27000,
+      "cleared": true,
+      "max_score": 39500,
+      "shots": [
+        {
+          "angle": 19.87,
+          "draw": 1.0,
+          "points": 11500,
+          "pigs_killed": 2
+        },
+        {
+          "angle": 18.19,
+          "draw": 1.0,
+          "points": 15500,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_952353041",
+      "score": 22000,
+      "cleared": true,
+      "max_score": 33000,
+      "shots": [
+        {
+          "angle": 19.51,
+          "draw": 1.0,
+          "points": 6000,
+          "pigs_killed": 1
+        },
+        {
+          "angle": 17.17,
+          "draw": 1.0,
+          "points": 16000,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_967668468",
+      "score": 29500,
+      "cleared": true,
+      "max_score": 41500,
+      "shots": [
+        {
+          "angle": 29.04,
+          "draw": 1.0,
+          "points": 13000,
+          "pigs_killed": 2
+        },
+        {
+          "angle": 18.77,
+          "draw": 1.0,
+          "points": 16500,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_709334559",
+      "score": 29000,
+      "cleared": true,
+      "max_score": 30500,
+      "shots": [
+        {
+          "angle": 13.28,
+          "draw": 1.0,
+          "points": 29000,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_226370096",
+      "score": 31000,
+      "cleared": true,
+      "max_score": 33000,
+      "shots": [
+        {
+          "angle": 24.65,
+          "draw": 1.0,
+          "points": 31000,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_995474145",
+      "score": 31500,
+      "cleared": true,
+      "max_score": 33000,
+      "shots": [
+        {
+          "angle": 23.8,
+          "draw": 1.0,
+          "points": 31500,
+          "pigs_killed": 2
+        }
+      ]
+    },
+    {
+      "level": "gen_003690099",
+      "score": 42000,
+      "cleared": true,
+      "max_score": 43000,
+      "shots": [
+        {
+          "angle": 30.31,
+          "draw": 1.0,
+          "points": 42000,
+          "pigs_killed": 3
+        }
+      ]
+    },
+    {
+      "level": "gen_174252790",
+      "score": 21000,
+      "cleared": true,
+      "max_score": 31000,
+      "shots": [
+        {
+          "angle": 21.94,
+          "draw": 1.0,
+          "points": 5500,
+          "pigs_killed": 1
+        },
+        {
+          "angle": 25.68,
+          "draw": 1.0,
+          "points": 15500,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_288720350",
+      "score": 25000,
+      "cleared": true,
+      "max_score": 25500,
+      "shots": [
+        {
+          "angle": 9.75,
+          "draw": 1.0,
+          "points": 25000,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_535068193",
+      "score": 29000,
+      "cleared": true,
+      "max_score": 50000,
+      "shots": [
+        {
+          "angle": 23.08,
+          "draw": 1.0,
+          "points": 6500,
+          "pigs_killed": 1
+        },
+        {
+          "angle": 23.34,
+          "draw": 1.0,
+          "points": 17500,
+          "pigs_killed": 3
+        },
+        {
+          "angle": 20.79,
+          "draw": 1.0,
+          "points": 5000,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_712324180",
+      "score": 26000,
+      "cleared": true,
+      "max_score": 38000,
+      "shots": [
+        {
+          "angle": 20.3,
+          "draw": 1.0,
+          "points": 10500,
+          "pigs_killed": 2
+        },
+        {
+          "angle": 18.42,
+          "draw": 1.0,
+          "points": 15500,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_723213808",
+      "score": 38000,
+      "cleared": true,
+      "max_score": 38000,
+      "shots": [
+        {
+          "angle": 32.31,
+          "draw": 1.0,
+          "points": 38000,
+          "pigs_killed": 3
+        }
+      ]
+    },
+    {
+      "level": "gen_037545498",
+      "score": 23000,
+      "cleared": true,
+      "max_score": 35000,
+      "shots": [
+        {
+          "angle": 24.99,
+          "draw": 1.0,
+          "points": 2000,
+          "pigs_killed": 0
+        },
+        {
+          "angle": 24.84,
+          "draw": 1.0,
+          "points": 21000,
+          "pigs_killed": 2
+        }
+      ]
+    },
+    {
+      "level": "gen_424820999",
+      "score": 25000,
+      "cleared": true,
+      "max_score": 26000,
+      "shots": [
+        {
+          "angle": 20.75,
+          "draw": 1.0,
+          "points": 25000,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_185254752",
+      "score": 25500,
+      "cleared": true,
+      "max_score": 27000,
+      "shots": [
+        {
+          "angle": 25.85,
+          "draw": 1.0,
+          "points": 25500,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_140120808",
+      "score": 28000,
+      "cleared": true,
+      "max_score": 39000,
+      "shots": [
+        {
+          "angle": 21.19,
+          "draw": 1.0,
+          "points": 13000,
+          "pigs_killed": 2
+        },
+        {
+          "angle": 20.91,
+          "draw": 1.0,
+          "points": 15000,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_150610386",
+      "score": 25000,
+      "cleared": true,
+      "max_score": 26000,
+      "shots": [
+        {
+          "angle": 24.41,
+          "draw": 1.0,
+          "points": 25000,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_582110074",
+      "score": 20500,
+      "cleared": true,
+      "max_score": 42000,
+      "shots": [
+        {
+          "angle": 24.7,
+          "draw": 1.0,
+          "points": 13500,
+          "pigs_killed": 2
+        },
+        {
+          "angle": 17.63,
+          "draw": 1.0,
+          "points": 2000,
+          "pigs_killed": 0
+        },
+        {
+          "angle": 19.13,
+          "draw": 1.0,
+          "points": 5000,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_061751184",
+      "score": 21500,
+      "cleared": true,
+      "max_score": 31500,
+      "shots": [
+        {
+          "angle": 30.37,
+          "draw": 1.0,
+          "points": 6000,
+          "pigs_killed": 1
+        },
+        {
+          "angle": 27.45,
+          "draw": 1.0,
+          "points": 15500,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_399229970",
+      "score": 7000,
+      "cleared": false,
+      "max_score": 42500,
+      "shots": [
+        {
+          "angle": 22.78,
+          "draw": 1.0,
+          "points": 6000,
+          "pigs_killed": 1
+        },
+        {
+          "angle": 25.66,
+          "draw": 1.0,
+          "points": 500,
+          "pigs_killed": 0
+        },
+        {
+          "angle": 22.67,
+          "draw": 1.0,
+          "points": 500,
+          "pigs_killed": 0
+        }
+      ]
+    },
+    {
+      "level": "gen_522875085",
+      "score": 39000,
+      "cleared": true,
+      "max_score": 40000,
+      "shots": [
+        {
+          "angle": 20.6,
+          "draw": 1.0,
+          "points": 39000,
+          "pigs_killed": 3
+        }
+      ]
+    },
+    {
+      "level": "gen_454278823",
+      "score": 20000,
+      "cleared": true,
+      "max_score": 31500,
+      "shots": [
+        {
+          "angle": 26.52,
+          "draw": 1.0,
+          "points": 0,
+          "pigs_killed": 0
+        },
+        {
+          "angle": 25.61,
+          "draw": 1.0,
+          "points": 20000,
+          "pigs_killed": 2
+        }
+      ]
+    },
+    {
+      "level": "gen_972527514",
+      "score": 17500,
+      "cleared": true,
+      "max_score": 28500,
+      "shots": [
+        {
+          "angle": 30.39,
+          "draw": 1.0,
+          "points": 1000,
+          "pigs_killed": 0
+        },
+        {
+          "angle": 28.13,
+          "draw": 1.0,
+          "points": 16500,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_781433435",
+      "score": 26500,
+      "cleared": true,
+      "max_score": 28500,
+      "shots": [
+        {
+          "angle": 28.38,
+          "draw": 1.0,
+          "points": 26500,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_247609743",
+      "score": 16500,
+      "cleared": true,
+      "max_score": 26500,
+      "shots": [
+        {
+          "angle": 17.87,
+          "draw": 1.0,
+          "points": 1500,
+          "pigs_killed": 0
+        },
+        {
+          "angle": 11.14,
+          "draw": 1.0,
+          "points": 15000,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_900707743",
+      "score": 29500,
+      "cleared": true,
+      "max_score": 29500,
+      "shots": [
+        {
+          "angle": 33.23,
+          "draw": 1.0,
+          "points": 29500,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_580279992",
+      "score": 31000,
+      "cleared": true,
+      "max_score": 31500,
+      "shots": [
+        {
+          "angle": 15.25,
+          "draw": 1.0,
+          "points": 31000,
+          "pigs_killed": 2
+        }
+      ]
+    },
+    {
+      "level": "gen_652551168",
+      "score": 33000,
+      "cleared": true,
+      "max_score": 55000,
+      "shots": [
+        {
+          "angle": 23.98,
+          "draw": 1.0,
+          "points": 25500,
+          "pigs_killed": 4
+        },
+        {
+          "angle": 23.55,
+          "draw": 1.0,
+          "points": 2500,
+          "pigs_killed": 0
+        },
+        {
+          "angle": 16.97,
+          "draw": 1.0,
+          "points": 5000,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_537431071",
+      "score": 28000,
+      "cleared": true,
+      "max_score": 48500,
+      "shots": [
+        {
+          "angle": 31.06,
+          "draw": 1.0,
+          "points": 22000,
+          "pigs_killed": 3
+        },
+        {
+          "angle": 25.59,
+          "draw": 1.0,
+          "points": 1000,
+          "pigs_killed": 0
+        },
+        {
+          "angle": 25.64,
+          "draw": 1.0,
+          "points": 5000,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_016683794",
+      "score": 49000,
+      "cleared": true,
+      "max_score": 49500,
+      "shots": [
+        {
+          "angle": 21.14,
+          "draw": 1.0,
+          "points": 49000,
+          "pigs_killed": 4
+        }
+      ]
+    },
+    {
+      "level": "gen_124924069",
+      "score": 33500,
+      "cleared": true,
+      "max_score": 35500,
+      "shots": [
+        {
+          "angle": 23.6,
+          "draw": 1.0,
+          "points": 33500,
+          "pigs_killed": 2
+        }
+      ]
+    },
+    {
+      "level": "gen_143213561",
+      "score": 32500,
+      "cleared": true,
+      "max_score": 34000,
+      "shots": [
+        {
+          "angle": 32.33,
+          "draw": 1.0,
+          "points": 32500,
+          "pigs_killed": 2
+        }
+      ]
+    },
+    {
+      "level": "gen_435342649",
+      "score": 18000,
+      "cleared": true,
+      "max_score": 41500,
+      "shots": [
+        {
+          "angle": 18.81,
+          "draw": 1.0,
+          "points": 6000,
+          "pigs_killed": 1
+        },
+        {
+          "angle": 17.59,
+          "draw": 1.0,
+          "points": 5500,
+          "pigs_killed": 1
+        },
+        {
+          "angle": 19.52,
+          "draw": 1.0,
+          "points": 6500,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_318733655",
+      "score": 31500,
+      "cleared": true,
+      "max_score": 32500,
+      "shots": [
+        {
+          "angle": 13.97,
+          "draw": 1.0,
+          "points": 31500,
+          "pigs_killed": 2
+        }
+      ]
+    },
+    {
+      "level": "gen_139428633",
+      "score": 10500,
+      "cleared": true,
+      "max_score": 31500,
+      "shots": [
+        {
+          "angle": 29.92,
+          "draw": 1.0,
+          "points": 2000,
+          "pigs_killed": 0
+        },
+        {
+          "angle": 26.11,
+          "draw": 1.0,
+          "points": 2000,
+          "pigs_killed": 0
+        },
+        {
+          "angle": 27.93,
+          "draw": 1.0,
+          "points": 6500,
+          "pigs_killed": 1
+        }
+      ]
+    },
+    {
+      "level": "gen_070125742",
+      "score": 35500,
+      "cleared": true,
+      "max_score": 38000,
+      "shots": [
+        {
+          "angle": 26.85,
+          "draw": 1.0,
+          "points": 35500,
+          "pigs_killed": 2
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "score_L1_open_pig": 25000,
+    "score_L2_wood_shelter": 31000,
+    "score_L3_reel_tower": 42500,
+    "score_L4_fortress": 12500,
+    "heldout_mean_score": 27990.0,
+    "heldout_clear_rate": 0.96,
+    "heldout_mean_frac_max": 0.7797
+  },
+  "config": {
+    "run_name": "f_lr1e4ent_s2",
+    "launcher": "arm",
+    "birds": 3,
+    "level_mix": 0.8,
+    "total_steps": 5000000
+  },
+  "random_baseline": {
+    "score_L1_open_pig": 5000,
+    "score_L2_wood_shelter": 0,
+    "score_L3_reel_tower": 0,
+    "score_L4_fortress": 0,
+    "heldout_mean_score": 5320.0,
+    "heldout_clear_rate": 0.1,
+    "heldout_mean_frac_max": 0.1281
+  }
+}
