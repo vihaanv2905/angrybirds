@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Training Runtime & Throughput: Pre-DR vs Carbon Wind-ADR</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 8px);
+    padding: 16px;
+  }
+  .lbl { font-size: 11px; color: var(--muted-foreground); }
+  .val {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 18px;
+    font-weight: 700;
+    margin-top: 3px;
+  }
+  .sub { font-size: 11px; color: var(--muted-foreground); margin-top: 3px; }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 8px);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .title { font-size: 13px; font-weight: 600; }
+  .legend {
+    display: flex;
+    gap: 12px;
+    font-size: 11px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    color: var(--muted-foreground);
+  }
+  .leg { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .chart-box { width: 100%; overflow-x: auto; }
+  .chart-box svg { display: block; width: 100%; min-width: 500px; height: 230px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kpis">
+    <div class="kpi">
+      <div class="lbl">Shots Completed (Both)</div>
+      <div class="val" style="color:var(--primary)">5.00M / seed</div>
+      <div class="sub">15.00M shots total (3 seeds)</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Avg Runtime / Seed</div>
+      <div class="val" style="color:var(--chart-2)">8.58h vs 10.71h</div>
+      <div class="sub">Pre-DR vs Carbon (+24.8%)</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Wall Time / Shot</div>
+      <div class="val" style="color:var(--chart-1)">6.18 vs 7.71 ms</div>
+      <div class="sub">+1.53 ms/shot for wind + 2× eval</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Throughput (14 Envs)</div>
+      <div class="val" style="color:var(--success)">162 vs 130 /s</div>
+      <div class="sub">shots/sec on 16-CPU Great Lakes</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="head">
+      <div class="title">Wall Time (Hours) &amp; Milliseconds per Shot Across All 3 Seeds (5M Shots Each)</div>
+      <div class="legend">
+        <span class="leg"><span class="sw" style="background:var(--chart-4)"></span>Pre-DR (f_lr1e4ent)</span>
+        <span class="leg"><span class="sw" style="background:var(--chart-2)"></span>Carbon Wind-ADR (w1_wind_adr)</span>
+      </div>
+    </div>
+    <div class="chart-box">
+      <svg id="rt" viewBox="0 0 680 230" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+  </div>
+</div>
+
+<script>
+const svg = document.getElementById("rt");
+const ns = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}, text = null) {
+  const n = document.createElementNS(ns, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (text !== null) n.textContent = text;
+  svg.appendChild(n);
+  return n;
+}
+
+const data = [
+  { label: "Seed 0", preH: 8.70, curH: 9.72, preMs: 6.27, curMs: 7.00 },
+  { label: "Seed 1", preH: 8.31, curH: 10.78, preMs: 5.98, curMs: 7.76 },
+  { label: "Seed 2", preH: 8.73, curH: 11.62, preMs: 6.28, curMs: 8.36 },
+  { label: "3-Seed Avg", preH: 8.58, curH: 10.71, preMs: 6.18, curMs: 7.71 }
+];
+
+const L = 48, R = 20, T = 22, B = 38, W = 680, H = 230;
+const ymax = 13.0;
+const Y = v => T + (1 - v / ymax) * (H - T - B);
+
+for (let h = 0; h <= 12; h += 3) {
+  el("line", { x1: L, x2: W - R, y1: Y(h), y2: Y(h), stroke: "var(--border)", "stroke-width": 1 });
+  el("text", { x: L - 8, y: Y(h) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--muted-foreground)" }, h + "h");
+}
+
+const gw = (W - L - R) / data.length;
+const bw = 48;
+data.forEach((d, i) => {
+  const cx = L + (i + 0.5) * gw;
+  const x1 = cx - bw - 4, x2 = cx + 4;
+  el("rect", { x: x1, y: Y(d.preH), width: bw, height: (H - B) - Y(d.preH), rx: 4, fill: "var(--chart-4)", opacity: 0.85 });
+  el("text", { x: x1 + bw / 2, y: Y(d.preH) - 6, "text-anchor": "middle", "font-size": 10.5, fill: "var(--foreground)" }, `${d.preH.toFixed(1)}h`);
+  el("text", { x: x1 + bw / 2, y: Y(d.preH) + 15, "text-anchor": "middle", "font-size": 9.5, fill: "var(--background)", "font-weight": "600" }, `${d.preMs.toFixed(1)}ms`);
+
+  el("rect", { x: x2, y: Y(d.curH), width: bw, height: (H - B) - Y(d.curH), rx: 4, fill: "var(--chart-2)", opacity: 0.9 });
+  el("text", { x: x2 + bw / 2, y: Y(d.curH) - 6, "text-anchor": "middle", "font-size": 10.5, fill: "var(--foreground)" }, `${d.curH.toFixed(1)}h`);
+  el("text", { x: x2 + bw / 2, y: Y(d.curH) + 15, "text-anchor": "middle", "font-size": 9.5, fill: "var(--background)", "font-weight": "600" }, `${d.curMs.toFixed(1)}ms`);
+
+  el("text", { x: cx, y: H - B + 18, "text-anchor": "middle", "font-size": 11.5, fill: "var(--muted-foreground)" }, d.label);
+});
+</script>
+</body>
+</html>

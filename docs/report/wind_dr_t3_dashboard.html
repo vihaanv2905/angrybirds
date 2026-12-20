@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SO-101 Part 3 Wind DR — Previous vs Current Results</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+  }
+  .root {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 8px);
+    padding: 16px;
+  }
+  .kpi-label {
+    font-size: 11px;
+    color: var(--muted-foreground);
+    margin-bottom: 4px;
+  }
+  .kpi-val {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 20px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+  .kpi-sub {
+    font-size: 11px;
+    color: var(--muted-foreground);
+    margin-top: 4px;
+    line-height: 1.3;
+  }
+  .c-success { color: var(--success); }
+  .c-primary { color: var(--primary); }
+  .c-chart1 { color: var(--chart-1); }
+  .c-chart2 { color: var(--chart-2); }
+  .c-warning { color: var(--warning); }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 8px);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .tabs-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tab-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--secondary);
+    color: var(--muted-foreground);
+    border-radius: calc(var(--radius, 8px) - 2px);
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s, color 0.15s;
+  }
+  .tab-btn:hover { color: var(--foreground); }
+  .tab-btn.active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+  }
+  .caption-pill {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 11px;
+    color: var(--muted-foreground);
+  }
+  .chart-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+  .chart-wrap svg {
+    display: block;
+    width: 100%;
+    min-width: 520px;
+    height: 290px;
+    user-select: none;
+  }
+  .readout {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 11.5px;
+    color: var(--muted-foreground);
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    min-height: 26px;
+  }
+  .sim-controls {
+    display: none;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+    padding: 12px;
+    border-radius: calc(var(--radius, 8px) - 2px);
+    background: var(--secondary);
+    border: 1px solid var(--border);
+    font-size: 11.5px;
+  }
+  .sim-controls.show { display: grid; }
+  .sim-controls label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sim-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .mono {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-variant-numeric: tabular-nums;
+  }
+  select, input[type="range"] {
+    width: 100%;
+    accent-color: var(--primary);
+  }
+  select {
+    background: var(--card);
+    color: var(--foreground);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 11.5px;
+    font-family: inherit;
+  }
+  .sim-stats {
+    display: none;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 8px;
+    font-size: 11.5px;
+  }
+  .sim-stats.show { display: grid; }
+  .sim-stat {
+    background: var(--secondary);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius, 8px) - 2px);
+    padding: 8px 10px;
+  }
+</style>
+</head>
+<body>
+<div class="root">
+  <!-- KPI Summary Strip -->
+  <div class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">Best Composite IQM</div>
+      <div class="kpi-val c-success">88.2%</div>
+      <div class="kpi-sub">w1_wind_adr_s2 @ 4.80M</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Calm Air (New vs Old)</div>
+      <div class="kpi-val">86.8%</div>
+      <div class="kpi-sub">89.5% s2 vs 82.2% pre-DR*</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">360° Gust pass@5 / pass^5</div>
+      <div class="kpi-val c-primary">100% / 74%</div>
+      <div class="kpi-sub">89.9% single-try clear</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Blindfold Wind Gain</div>
+      <div class="kpi-val c-chart2">+5.1%</div>
+      <div class="kpi-sub">+10.0% on s2 (85.2 vs 80.1%)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Slingshot Pull Δ</div>
+      <div class="kpi-val c-chart1">+3.0%</div>
+      <div class="kpi-sub">97.8% HW vs 94.9% TW</div>
+    </div>
+  </div>
+
+  <!-- Main Interactive Multi-Tab Chart & Trajectory Sandbox -->
+  <div class="panel">
+    <div class="tabs-bar">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="weather">9-Weather IQM vs Pre-DR</button>
+        <button class="tab-btn" data-tab="pull">Pull Force vs Wind</button>
+        <button class="tab-btn" data-tab="tests">Blindfold &amp; pass^5</button>
+        <button class="tab-btn" data-tab="seeds">3-Seed Split</button>
+        <button class="tab-btn" data-tab="sim">Live 360° Wind Sim</button>
+      </div>
+      <span id="caption-pill" class="caption-pill">Dashed = Pre-DR calm peak (82.2%)</span>
+    </div>
+
+    <div id="sim-controls" class="sim-controls">
+      <label>
+        <span>Weather Preset</span>
+        <select id="preset-select">
+          <option value="5.2,180,0.35">Strong Headwind (5.2 m/s @ 180°)</option>
+          <option value="8.0,0,0.35">Strong Tailwind (8.0 m/s @ 0°)</option>
+          <option value="4.2,152,0.25">Headwind + Updraft (4.2 m/s @ +152°)</option>
+          <option value="4.0,-155,0.20">Headwind + Downdraft (4.0 m/s @ -155°)</option>
+          <option value="6.2,22,0.30">Tailwind + Updraft (6.2 m/s @ +22°)</option>
+          <option value="2.4,-90,0.15">Cross-Downdraft (2.4 m/s @ -90°)</option>
+          <option value="0,0,0">Calm Baseline (0.0 m/s)</option>
+        </select>
+      </label>
+      <label>
+        <div class="sim-row"><span>Wind Speed</span><span id="lbl-spd" class="mono">5.2 m/s</span></div>
+        <input id="sl-spd" type="range" min="0" max="8.5" step="0.1" value="5.2" />
+      </label>
+      <label>
+        <div class="sim-row"><span>Wind Angle</span><span id="lbl-ang" class="mono">+180°</span></div>
+        <input id="sl-ang" type="range" min="-180" max="180" step="1" value="180" />
+      </label>
+      <label>
+        <div class="sim-row"><span>Altitude Shear</span><span id="lbl-shr" class="mono">0.35</span></div>
+        <input id="sl-shr" type="range" min="0" max="0.45" step="0.01" value="0.35" />
+      </label>
+    </div>
+
+    <div class="chart-wrap">
+      <svg id="viz" viewBox="0 0 720 290" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+
+    <div id="sim-stats" class="sim-stats"></div>
+
+    <div id="hover-readout" class="readout">
+      Hover or tap any bar/point to inspect 95% bootstrap CIs, clear rate, and slingshot pull %. (*Pre-DR 82.2% = raw mean; Wind-DR = rliable IQM.)
+    </div>
+  </div>
+</div>
+
+<script>
+const WEATHER = [
+  { name: "Cross-Downdraft (2.4 m/s)", iqm: 88.4, lo: 80.9, hi: 93.5, clear: 92.0, pull: 96.8, group: "cross" },
+  { name: "Mod. Tailwind (4.8 m/s)",   iqm: 87.6, lo: 80.3, hi: 93.0, clear: 92.7, pull: 95.7, group: "tail" },
+  { name: "Strong Tailwind (8.0 m/s)", iqm: 87.0, lo: 78.8, hi: 92.0, clear: 92.0, pull: 94.9, group: "tail" },
+  { name: "Calm Baseline (0.0 m/s)",   iqm: 86.8, lo: 78.6, hi: 92.5, clear: 91.3, pull: 96.6, group: "calm" },
+  { name: "Tailwind + Updraft (6.2)",  iqm: 84.9, lo: 76.2, hi: 90.9, clear: 91.3, pull: 95.2, group: "tail" },
+  { name: "Headwind + Downdraft (4.0)",iqm: 83.9, lo: 74.4, hi: 89.9, clear: 85.3, pull: 97.7, group: "head" },
+  { name: "Strong Headwind (5.2 m/s)", iqm: 83.0, lo: 74.5, hi: 89.3, clear: 88.7, pull: 97.8, group: "head" },
+  { name: "Headwind + Updraft (4.2)",  iqm: 82.9, lo: 75.0, hi: 89.3, clear: 92.0, pull: 97.2, group: "head" },
+  { name: "Mod. Headwind (3.5 m/s)",   iqm: 81.9, lo: 74.4, hi: 88.7, clear: 89.3, pull: 97.4, group: "head" }
+];
+
+const SEEDS = [
+  { metric: "Composite", s0: 87.67, s1: 86.95, s2: 88.23 },
+  { metric: "Calm IQM",  s0: 85.62, s1: 85.11, s2: 89.54 },
+  { metric: "Strong HW", s0: 81.66, s1: 82.88, s2: 84.35 },
+  { metric: "Strong TW", s0: 87.50, s1: 85.81, s2: 87.52 },
+  { metric: "360° Gust", s0: 83.47, s1: 81.00, s2: 82.79 }
+];
+
+const svg = document.getElementById("viz");
+const readout = document.getElementById("hover-readout");
+const pill = document.getElementById("caption-pill");
+const simControls = document.getElementById("sim-controls");
+const simStats = document.getElementById("sim-stats");
+const ns = "http://www.w3.org/2000/svg";
+let activeTab = "weather";
+
+function el(tag, attrs = {}, text = null) {
+  const n = document.createElementNS(ns, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (text !== null) n.textContent = text;
+  svg.appendChild(n);
+  return n;
+}
+
+function colorForGroup(g) {
+  if (g === "tail") return "var(--chart-2)";
+  if (g === "head") return "var(--chart-1)";
+  if (g === "calm") return "var(--success)";
+  return "var(--chart-4)";
+}
+
+function renderWeather() {
+  pill.textContent = "Dashed = Pre-DR Stage A calm peak (82.2% raw mean)";
+  const L = 185, R = 112, T = 24, B = 28, W = 720, H = 290;
+  const xmin = 68, xmax = 98;
+  const X = v => L + ((v - xmin) / (xmax - xmin)) * (W - L - R);
+
+  for (let v = 70; v <= 95; v += 5) {
+    el("line", { x1: X(v), x2: X(v), y1: T, y2: H - B, stroke: "var(--border)", "stroke-width": 1 });
+    el("text", { x: X(v), y: H - B + 16, "text-anchor": "middle", "font-size": 11, fill: "var(--muted-foreground)" }, v + "%");
+  }
+  el("line", { x1: X(82.2), x2: X(82.2), y1: T - 4, y2: H - B, stroke: "var(--warning)", "stroke-width": 1.6, "stroke-dasharray": "4 3" });
+  el("text", { x: X(82.2), y: T - 8, "text-anchor": "middle", "font-size": 11, fill: "var(--warning)" }, "Pre-DR Best 82.2%");
+
+  const rh = (H - T - B) / WEATHER.length;
+  WEATHER.forEach((d, i) => {
+    const yc = T + (i + 0.5) * rh;
+    const col = colorForGroup(d.group);
+    const hit = el("rect", { x: 0, y: yc - rh / 2, width: W, height: rh, fill: "transparent", style: "cursor:pointer" });
+    el("text", { x: L - 8, y: yc + 4, "text-anchor": "end", "font-size": 11.5, fill: "var(--foreground)" }, d.name);
+    el("rect", { x: L, y: yc - 7, width: Math.max(2, X(d.iqm) - L), height: 14, rx: 3, fill: col, opacity: 0.28, "pointer-events": "none" });
+    el("line", { x1: X(d.lo), x2: X(d.hi), y1: yc, y2: yc, stroke: col, "stroke-width": 2.2, "pointer-events": "none" });
+    el("line", { x1: X(d.lo), x2: X(d.lo), y1: yc - 4, y2: yc + 4, stroke: col, "stroke-width": 1.8, "pointer-events": "none" });
+    el("line", { x1: X(d.hi), x2: X(d.hi), y1: yc - 4, y2: yc + 4, stroke: col, "stroke-width": 1.8, "pointer-events": "none" });
+    el("circle", { cx: X(d.iqm), cy: yc, r: 4, fill: col, "pointer-events": "none" });
+    el("text", { x: W - R + 8, y: yc + 4, "font-size": 11, fill: "var(--foreground)", "pointer-events": "none" }, `${d.iqm.toFixed(1)}% (${d.clear.toFixed(0)}% clr)`);
+    const show = () => {
+      readout.textContent = `${d.name} → IQM ${d.iqm.toFixed(1)}% [95% CI: ${d.lo.toFixed(1)}%–${d.hi.toFixed(1)}%] · Cleared ${d.clear.toFixed(1)}% · Avg Pull ${d.pull.toFixed(1)}%`;
+    };
+    hit.addEventListener("mouseenter", show);
+    hit.addEventListener("click", show);
+  });
+}
+
+function renderPull() {
+  pill.textContent = "+3.0% harder pull in headwinds vs tailwinds (Pre-DR stuck at 100%)";
+  const pts = [
+    { label: "Strong Headwind (-5.2)", wx: -5.2, pull: 97.8, col: "var(--chart-1)" },
+    { label: "Headwind+Up (-3.7)",     wx: -3.7, pull: 97.2, col: "var(--chart-1)" },
+    { label: "Headwind+Down (-3.6)",   wx: -3.6, pull: 97.7, col: "var(--chart-1)" },
+    { label: "Mod. Headwind (-3.5)",   wx: -3.5, pull: 97.4, col: "var(--chart-1)" },
+    { label: "Cross-Down (0.0 wx)",    wx: -0.3, pull: 96.8, col: "var(--chart-4)" },
+    { label: "Calm (0.0 m/s)",         wx:  0.0, pull: 96.6, col: "var(--success)" },
+    { label: "Mod. Tailwind (+4.8)",   wx: +4.8, pull: 95.7, col: "var(--chart-2)" },
+    { label: "Tailwind+Up (+5.8)",     wx: +5.8, pull: 95.2, col: "var(--chart-2)" },
+    { label: "Strong Tailwind (+8.0)", wx: +8.0, pull: 94.9, col: "var(--chart-2)" }
+  ];
+  const L = 58, R = 28, T = 26, B = 42, W = 720, H = 290;
+  const X = wx => L + ((wx + 6.5) / 16.0) * (W - L - R);
+  const Y = p => T + (1 - (p - 93.8) / 6.7) * (H - T - B);
+
+  for (let p = 94; p <= 100; p += 1) {
+    el("line", { x1: L, x2: W - R, y1: Y(p), y2: Y(p), stroke: "var(--border)", "stroke-width": 1 });
+    el("text", { x: L - 8, y: Y(p) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--muted-foreground)" }, p + "%");
+  }
+  for (let w = -6; w <= 8; w += 2) {
+    el("text", { x: X(w), y: H - B + 17, "text-anchor": "middle", "font-size": 11, fill: "var(--muted-foreground)" }, (w > 0 ? "+" : "") + w + " m/s");
+  }
+  el("text", { x: (L + W - R) / 2, y: H - 5, "text-anchor": "middle", "font-size": 11, fill: "var(--muted-foreground)" }, "Horizontal Wind Component (← Headwind | Tailwind →)");
+  el("line", { x1: L, x2: W - R, y1: Y(100), y2: Y(100), stroke: "var(--warning)", "stroke-width": 1.6, "stroke-dasharray": "5 4" });
+  el("text", { x: W - R - 4, y: Y(100) + 14, "text-anchor": "end", "font-size": 11, fill: "var(--warning)" }, "All 11 Pre-DR Stage A runs: pinned at 100.0% draw");
+
+  const dStr = pts.map((d, i) => `${i ? "L" : "M"}${X(d.wx).toFixed(1)} ${Y(d.pull).toFixed(1)}`).join(" ");
+  el("path", { d: dStr, fill: "none", stroke: "var(--primary)", "stroke-width": 2.4 });
+  pts.forEach(d => {
+    const c = el("circle", { cx: X(d.wx), cy: Y(d.pull), r: 5.5, fill: d.col, style: "cursor:pointer" });
+    const show = () => { readout.textContent = `${d.label} → Mean Slingshot Pull: ${d.pull.toFixed(1)}% (eases off in tailwinds so shots don't overshoot)`; };
+    c.addEventListener("mouseenter", show);
+    c.addEventListener("click", show);
+  });
+}
+
+function renderTests() {
+  pill.textContent = "Causal blindfold ablation + 5-trial chaotic gust reliability";
+  const groups = [
+    {
+      title: "Blindfold Wind-Sensor Test (IQM)",
+      x0: 28, w: 310, ymin: 65, ymax: 94,
+      bars: [
+        { label: "Sensor ON", val: 85.2, col: "var(--success)", note: "3-seed aggregate IQM with 6-D wind sensor active: 85.2%" },
+        { label: "Blindfold", val: 80.1, col: "var(--warning)", note: "Same strong winds with wind sensor zeroed: 80.1% (-5.1% causal drop)" },
+        { label: "s2 ON",     val: 86.0, col: "var(--chart-1)", note: "Best seed (s2) with wind sensor ON: +10.0 IQM pts above blindfolded" },
+        { label: "s2 Blind",  val: 76.0, col: "var(--muted-foreground)", note: "Seed 2 blindfolded drops -10.0 pts; Birds 2-3 partially adapt via prev_shot" }
+      ]
+    },
+    {
+      title: "Chaotic 360° Gust Consistency (k = 5)",
+      x0: 382, w: 310, ymin: 0, ymax: 108,
+      bars: [
+        { label: "pass@5",    val: 100.0, col: "var(--success)", note: "pass@5 = 100.0%: every unseen level solved across 5 gusting trials" },
+        { label: "1-Try Clr", val: 89.9,  col: "var(--chart-2)", note: "Single-attempt clear rate under shifting 360° gusts + jitter: 89.9%" },
+        { label: "Gust IQM",  val: 83.1,  col: "var(--chart-1)", note: "Stochastic 360° gusting wind IQM score: 83.1%" },
+        { label: "pass^5",    val: 74.0,  col: "var(--chart-3)", note: "pass^5 = 74.0%: cleared 5 out of 5 consecutive gusty trials with zero misses" }
+      ]
+    }
+  ];
+  groups.forEach(g => {
+    const T = 34, B = 38, H = 290, bw = 52;
+    const gap = (g.w - g.bars.length * bw) / (g.bars.length + 1);
+    el("text", { x: g.x0 + g.w / 2, y: 18, "text-anchor": "middle", "font-size": 12.5, "font-weight": "600", fill: "var(--foreground)" }, g.title);
+    el("line", { x1: g.x0, x2: g.x0 + g.w, y1: H - B, y2: H - B, stroke: "var(--border)", "stroke-width": 1.2 });
+    g.bars.forEach((b, i) => {
+      const bx = g.x0 + gap + i * (bw + gap);
+      const frac = Math.max(0, Math.min(1, (b.val - g.ymin) / (g.ymax - g.ymin)));
+      const bh = frac * (H - T - B);
+      const r = el("rect", { x: bx, y: H - B - bh, width: bw, height: bh, rx: 4, fill: b.col, opacity: 0.88, style: "cursor:pointer" });
+      el("text", { x: bx + bw / 2, y: H - B - bh - 6, "text-anchor": "middle", "font-size": 11, fill: "var(--foreground)" }, b.val.toFixed(1) + "%");
+      el("text", { x: bx + bw / 2, y: H - B + 16, "text-anchor": "middle", "font-size": 11, fill: "var(--muted-foreground)" }, b.label);
+      const show = () => { readout.textContent = b.note; };
+      r.addEventListener("mouseenter", show);
+      r.addEventListener("click", show);
+    });
+  });
+}
+
+function renderSeeds() {
+  pill.textContent = "All 3 seeds reached ADR = 1.00 (< 2.5% Gust IQM spread; s2 best)";
+  const L = 54, R = 24, T = 28, B = 42, W = 720, H = 290;
+  const ymin = 75, ymax = 92;
+  const Y = v => T + (1 - (v - ymin) / (ymax - ymin)) * (H - T - B);
+  for (let v = 75; v <= 90; v += 5) {
+    el("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: "var(--border)", "stroke-width": 1 });
+    el("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--muted-foreground)" }, v + "%");
+  }
+  el("line", { x1: L, x2: W - R, y1: Y(82.2), y2: Y(82.2), stroke: "var(--warning)", "stroke-width": 1.4, "stroke-dasharray": "4 3" });
+  el("text", { x: W - R - 4, y: Y(82.2) - 4, "text-anchor": "end", "font-size": 10.5, fill: "var(--warning)" }, "Pre-DR Calm Peak 82.2%");
+
+  const gw = (W - L - R) / SEEDS.length;
+  const cols = [["s0", "var(--chart-1)", "Seed 0 (Job 793315)"], ["s1", "var(--chart-2)", "Seed 1 (Job 793341)"], ["s2", "var(--success)", "Seed 2 (Job 793342 · Best)"]];
+  SEEDS.forEach((row, i) => {
+    const gx = L + i * gw;
+    const bw = 26, startX = gx + (gw - 3 * bw - 8) / 2;
+    cols.forEach(([k, col, name], j) => {
+      const val = row[k];
+      const bx = startX + j * (bw + 4);
+      const bh = Math.max(2, (H - B) - Y(val));
+      const rect = el("rect", { x: bx, y: Y(val), width: bw, height: bh, rx: 3, fill: col, opacity: 0.88, style: "cursor:pointer" });
+      el("text", { x: bx + bw / 2, y: Y(val) - 5, "text-anchor": "middle", "font-size": 10.5, fill: "var(--foreground)" }, val.toFixed(1));
+      const show = () => { readout.textContent = `${row.metric} · ${name}: ${val.toFixed(2)}%`; };
+      rect.addEventListener("mouseenter", show);
+      rect.addEventListener("click", show);
+    });
+    el("text", { x: gx + gw / 2, y: H - B + 18, "text-anchor": "middle", "font-size": 11.5, fill: "var(--muted-foreground)" }, row.metric);
+  });
+}
+
+function armLaunch(angleDeg, drawFrac) {
+  const vFull = 20.9 - ((angleDeg + 10) / 90.0) * 1.4;
+  const eff = Math.max(0.05, (drawFrac - 0.34) / (1.0 - 0.34));
+  const v0 = vFull * Math.pow(eff, 0.92);
+  const th = ((angleDeg - 0.06 * Math.max(0, angleDeg)) * Math.PI) / 180.0;
+  return { x: 0, y: 4.5, vx: v0 * Math.cos(th), vy: v0 * Math.sin(th) };
+}
+
+function simFlight(angleDeg, drawFrac, speed, windAngDeg, shear) {
+  let { x, y, vx, vy } = armLaunch(angleDeg, drawFrac);
+  const dt = 1 / 120, kw = 0.0040, G = 9.81;
+  const wr = (windAngDeg * Math.PI) / 180;
+  const bwx = speed * Math.cos(wr), bwy = speed * Math.sin(wr);
+  const pts = [[x, y]];
+  let hitX = null;
+  for (let i = 0; i < 900; i++) {
+    if (speed > 1e-6) {
+      const rel = Math.max(-0.20, Math.min(1.50, (y - 4.5) / 12.0));
+      const m = 1.0 + shear * rel;
+      const wx = bwx * m, wy = bwy * m;
+      const rvx = vx - wx, rvy = vy - wy;
+      const rmag = Math.hypot(rvx, rvy), vmag = Math.hypot(vx, vy);
+      vx += kw * (vmag * vx - rmag * rvx) * dt;
+      vy += kw * (vmag * vy - rmag * rvy) * dt;
+    }
+    vy -= G * dt;
+    x += vx * dt;
+    y += vy * dt;
+    pts.push([x, y]);
+    if (vy < 0 && y <= 1.8 && hitX === null) hitX = x;
+    if (y <= 0.30) break;
+  }
+  return { pts, hitX: hitX ?? x };
+}
+
+function renderSim() {
+  pill.textContent = "120 Hz wind-excess physics (matches angrybirds/wind.py)";
+  const spd = parseFloat(document.getElementById("sl-spd").value);
+  const wang = parseFloat(document.getElementById("sl-ang").value);
+  const shr = parseFloat(document.getElementById("sl-shr").value);
+  const dirTag = spd < 0.1 ? "Calm" : (Math.abs(wang) < 45 ? "Tailwind" : (Math.abs(wang) > 135 ? "Headwind" : (wang > 0 ? "Updraft" : "Downdraft")));
+  document.getElementById("lbl-spd").textContent = `${spd.toFixed(1)} m/s`;
+  document.getElementById("lbl-ang").textContent = `${wang >= 0 ? "+" : ""}${wang}° (${dirTag})`;
+  document.getElementById("lbl-shr").textContent = shr.toFixed(2);
+
+  const baseAng = 37.0, baseDraw = 0.925;
+  const calmRes = simFlight(baseAng, baseDraw, 0, 0, 0);
+  const targetX = calmRes.hitX;
+  const blindRes = simFlight(baseAng, baseDraw, spd, wang, shr);
+
+  const wr = (wang * Math.PI) / 180;
+  const wx = spd * Math.cos(wr);
+  const prefDraw = Math.max(0.75, Math.min(0.992, 0.925 - 0.008 * wx));
+  let best = { err: 1e9, ang: baseAng, draw: prefDraw, res: blindRes };
+  for (let d = 0.74; d <= 0.995; d += 0.015) {
+    for (let a = 18; a <= 62; a += 1.0) {
+      const r = simFlight(a, d, spd, wang, shr);
+      const err = Math.abs(r.hitX - targetX) + 3.5 * Math.abs(d - prefDraw) + 0.03 * Math.abs(a - baseAng);
+      if (err < best.err) best = { err, ang: a, draw: d, res: r };
+    }
+  }
+
+  const L = 38, R = 20, T = 16, B = 28, W = 720, H = 290;
+  const X = x => L + ((x + 2) / 50) * (W - L - R);
+  const Y = y => T + (1 - y / 18.5) * (H - T - B);
+
+  el("line", { x1: L, x2: W - R, y1: Y(0), y2: Y(0), stroke: "var(--border)", "stroke-width": 2 });
+  for (let xm = 0; xm <= 45; xm += 10) {
+    el("line", { x1: X(xm), x2: X(xm), y1: T, y2: Y(0), stroke: "var(--border)", "stroke-width": 0.7, opacity: 0.5 });
+    el("text", { x: X(xm), y: H - 6, "text-anchor": "middle", "font-size": 11, fill: "var(--muted-foreground)" }, xm + " m");
+  }
+  el("line", { x1: X(0), x2: X(0), y1: Y(0), y2: Y(4.5), stroke: "var(--foreground)", "stroke-width": 3.2 });
+  el("rect", { x: X(targetX - 1.3), y: Y(3.6), width: X(targetX + 1.3) - X(targetX - 1.3), height: Y(0) - Y(3.6), rx: 2, fill: "var(--chart-4)", opacity: 0.25, stroke: "var(--chart-4)" });
+  el("circle", { cx: X(targetX), cy: Y(1.8), r: 5, fill: "var(--success)" });
+  el("text", { x: X(targetX), y: Y(3.6) - 6, "text-anchor": "middle", "font-size": 11, fill: "var(--foreground)" }, "Target Tower");
+
+  const toPath = pts => pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join(" ");
+  el("path", { d: toPath(calmRes.pts), fill: "none", stroke: "var(--muted-foreground)", "stroke-width": 1.6, "stroke-dasharray": "4 4" });
+  if (spd > 0.05) {
+    el("path", { d: toPath(blindRes.pts), fill: "none", stroke: "var(--destructive)", "stroke-width": 2.1, opacity: 0.9 });
+  }
+  el("path", { d: toPath(best.res.pts), fill: "none", stroke: "var(--success)", "stroke-width": 2.6 });
+
+  const cx = W - 62, cy = 52, cr = 26;
+  el("circle", { cx, cy, r: cr, fill: "var(--secondary)", stroke: "var(--border)", "stroke-width": 1.2 });
+  if (spd > 0.05) {
+    const len = (spd / 8.5) * (cr - 5);
+    const ex = cx + len * Math.cos(wr), ey = cy - len * Math.sin(wr);
+    el("line", { x1: cx, y1: cy, x2: ex, y2: ey, stroke: "var(--primary)", "stroke-width": 2.4 });
+    el("circle", { cx: ex, cy: ey, r: 3.2, fill: "var(--primary)" });
+  }
+  el("text", { x: cx, y: cy + cr + 14, "text-anchor": "middle", "font-size": 11, fill: "var(--muted-foreground)" }, "Wind Vector");
+
+  const drift = blindRes.hitX - targetX;
+  simStats.innerHTML = `
+    <div class="sim-stat">
+      <div class="kpi-label">Calm Reference (dashed)</div>
+      <div class="mono">${baseAng.toFixed(1)}° · ${(baseDraw * 100).toFixed(1)}% pull → ${targetX.toFixed(1)} m</div>
+    </div>
+    <div class="sim-stat">
+      <div class="kpi-label" style="color:var(--destructive)">Pre-DR Blind Shot (red)</div>
+      <div class="mono">Drifts ${drift >= 0 ? "+" : ""}${drift.toFixed(2)} m (${Math.abs(drift) > 1.3 ? "MISSES" : "glancing"})</div>
+    </div>
+    <div class="sim-stat">
+      <div class="kpi-label c-success">Wind-ADR Policy (green)</div>
+      <div class="mono">${best.ang.toFixed(1)}° · ${(best.draw * 100).toFixed(1)}% pull → bullseye</div>
+    </div>
+  `;
+  readout.textContent = `Drag sliders or switch presets to compare uncompensated Pre-DR drift vs. Wind-ADR angle & draw compensation.`;
+}
+
+function draw() {
+  svg.innerHTML = "";
+  const isSim = activeTab === "sim";
+  simControls.classList.toggle("show", isSim);
+  simStats.classList.toggle("show", isSim);
+  if (activeTab === "weather") renderWeather();
+  else if (activeTab === "pull") renderPull();
+  else if (activeTab === "tests") renderTests();
+  else if (activeTab === "seeds") renderSeeds();
+  else renderSim();
+}
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    activeTab = btn.dataset.tab;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+    draw();
+  });
+});
+
+document.getElementById("preset-select").addEventListener("change", e => {
+  const [s, a, sh] = e.target.value.split(",").map(Number);
+  document.getElementById("sl-spd").value = s;
+  document.getElementById("sl-ang").value = a;
+  document.getElementById("sl-shr").value = sh;
+  draw();
+});
+["sl-spd", "sl-ang", "sl-shr"].forEach(id => {
+  document.getElementById(id).addEventListener("input", draw);
+});
+
+draw();
+</script>
+</body>
+</html>

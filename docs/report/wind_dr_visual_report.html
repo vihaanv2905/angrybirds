@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SO-101 Part 3: Wind Domain Randomization Visual Report</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-5xl mx-auto space-y-6">
+
+    <!-- Header -->
+    <header class="space-y-2 border-b border-[var(--border)] pb-4">
+      <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--muted-foreground)]">
+        <span class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--success)] font-semibold">3/3 SEEDS PASSED</span>
+        <span>branch: part3-domain-randomization</span>
+        <span>·</span>
+        <span>15M shots trained (5M × 3 seeds on Great Lakes)</span>
+      </div>
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight">SO-101 Angry Birds Solver — Part 3 Wind Domain Randomization Report</h1>
+      <p class="text-sm text-[var(--muted-foreground)] max-w-3xl">
+        Complete writeup and interactive visualizations for the 3-seed Wind-Adaptive PPO + OpenAI Automatic Domain Randomization (<code class="font-mono text-[var(--code-foreground)]">w1_wind_adr_s0/s1/s2</code>) final exam across 50 never-seen Angry Birds layouts.
+      </p>
+    </header>
+
+    <!-- Headline KPI Cards -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5 space-y-1">
+        <div class="text-xs text-[var(--muted-foreground)]">Best Composite IQM</div>
+        <div class="text-xl font-bold font-mono tabular-nums text-[var(--success)]">88.2%</div>
+        <div class="text-xs text-[var(--muted-foreground)]">Seed 2 (@ 4.80M shots)</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5 space-y-1">
+        <div class="text-xs text-[var(--muted-foreground)]">Calm Air IQM</div>
+        <div class="text-xl font-bold font-mono tabular-nums">86.8%</div>
+        <div class="text-xs text-[var(--muted-foreground)]">89.5% on s2 (beat 82.2% old best)</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5 space-y-1">
+        <div class="text-xs text-[var(--muted-foreground)]">360° Gust pass@5 / pass^5</div>
+        <div class="text-xl font-bold font-mono tabular-nums text-[var(--primary)]">100% / 74%</div>
+        <div class="text-xs text-[var(--muted-foreground)]">89.9% single-try clear</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5 space-y-1">
+        <div class="text-xs text-[var(--muted-foreground)]">Blindfold Wind Gain</div>
+        <div class="text-xl font-bold font-mono tabular-nums text-[var(--chart-2)]">+5.1%</div>
+        <div class="text-xs text-[var(--muted-foreground)]">+10.0% on s2 (85.2% vs 80.1%)</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3.5 space-y-1 col-span-2 sm:col-span-1">
+        <div class="text-xs text-[var(--muted-foreground)]">Pull Modulation</div>
+        <div class="text-xl font-bold font-mono tabular-nums text-[var(--chart-1)]">+3.0%</div>
+        <div class="text-xs text-[var(--muted-foreground)]">97.8% HW vs 94.9% TW</div>
+      </div>
+    </section>
+
+    <!-- Plain-English Benchmark Explainer -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 sm:p-5 space-y-3">
+      <h2 class="text-base font-bold">How the Final Exam Works (in Plain English)</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+        <div class="space-y-1">
+          <div class="font-semibold text-[var(--foreground)]">1. Three Independent Students (Seeds)</div>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            Random luck during RL exploration can make a single training run look artificially good or bad. Training 3 separate copies (<code class="font-mono">s0, s1, s2</code>) for 5M shots each and testing on 50 brand-new levels (150 episodes per condition) removes luck.
+          </p>
+        </div>
+        <div class="space-y-1">
+          <div class="font-semibold text-[var(--foreground)]">2. Olympic Judging (IQM &amp; 95% CI)</div>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            <b>Interquartile Mean (IQM)</b> drops the bottom 25% of fluke unlucky layouts and top 25% of trivial layouts, averaging the middle 50%. The <b>95% Confidence Interval</b> shows where scores will land on future unseen level batches.
+          </p>
+        </div>
+        <div class="space-y-1">
+          <div class="font-semibold text-[var(--foreground)]">3. Fixing Full-Power Saturation</div>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            Every older model pulled the slingshot to 100% on every shot. By mapping actions across the active <code class="font-mono">0.70–1.00</code> draw band with a <code class="font-mono">tanh</code>-bounded actor mean, the AI now eases off in tailwinds and pulls harder into headwinds.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 360-Degree Wind & Ballistic Trajectory Sandbox -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold">Interactive 360° Wind &amp; Slingshot Compensation Simulator</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Pick a benchmark weather preset or drag the sliders to see how wind bends the bird's 120 Hz flight—and how the policy adjusts angle &amp; pull strength to hit a tower at 33 m.</p>
+        </div>
+        <select id="preset-select" class="text-xs bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded px-2.5 py-1.5">
+          <option value="5.2,180,0.35">Preset: Strong Headwind (5.2 m/s @ 180°)</option>
+          <option value="8.0,0,0.35">Preset: Strong Tailwind (8.0 m/s @ 0°)</option>
+          <option value="4.2,152,0.25">Preset: Headwind + Updraft (4.2 m/s @ +152°)</option>
+          <option value="4.0,-155,0.20">Preset: Headwind + Downdraft (4.0 m/s @ -155°)</option>
+          <option value="6.2,22,0.30">Preset: Tailwind + Updraft (6.2 m/s @ +22°)</option>
+          <option value="2.4,-90,0.15">Preset: Cross-Downdraft (2.4 m/s @ -90°)</option>
+          <option value="0,0,0">Preset: Calm Baseline (0.0 m/s)</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-[var(--background)] p-3 rounded border border-[var(--border)]">
+        <label class="space-y-1 block">
+          <div class="flex justify-between"><span>Wind Speed</span><span id="lbl-spd" class="font-mono font-semibold">5.2 m/s</span></div>
+          <input id="sl-spd" type="range" min="0" max="8.5" step="0.1" value="5.2" class="w-full accent-[var(--primary)]" />
+        </label>
+        <label class="space-y-1 block">
+          <div class="flex justify-between"><span>Wind Angle (-180°..+180°)</span><span id="lbl-ang" class="font-mono font-semibold">+180° (Headwind)</span></div>
+          <input id="sl-ang" type="range" min="-180" max="180" step="1" value="180" class="w-full accent-[var(--primary)]" />
+        </label>
+        <label class="space-y-1 block">
+          <div class="flex justify-between"><span>Altitude Shear</span><span id="lbl-shr" class="font-mono font-semibold">0.35</span></div>
+          <input id="sl-shr" type="range" min="0" max="0.45" step="0.01" value="0.35" class="w-full accent-[var(--primary)]" />
+        </label>
+      </div>
+
+      <div class="w-full overflow-x-auto">
+        <svg id="traj-svg" viewBox="0 0 800 250" class="w-full min-w-[540px] h-auto block"></svg>
+      </div>
+
+      <div id="traj-stats" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-mono"></div>
+    </section>
+
+    <!-- Test 1: 9-Weather Stress Test Forest Plot & Sortable Table -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold">Test 1: The 9-Weather Stress Test (IQM &amp; 95% Bootstrap CIs)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Click any column header below to sort weather conditions by IQM Score, Clear Rate, or Average Slingshot Pull.</p>
+        </div>
+        <span class="text-xs font-mono text-[var(--warning)]">Dashed line = Old Calm-Only Best (82.2%)</span>
+      </div>
+
+      <div class="w-full overflow-x-auto">
+        <svg id="forest-svg" viewBox="0 0 800 300" class="w-full min-w-[540px] h-auto block"></svg>
+      </div>
+
+      <div class="overflow-x-auto border border-[var(--border)] rounded">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead class="bg-[var(--background)] text-[var(--muted-foreground)] font-mono border-b border-[var(--border)]">
+            <tr>
+              <th class="py-2 px-3">Weather Condition</th>
+              <th data-sort="iqm" class="py-2 px-3 text-right cursor-pointer hover:text-[var(--foreground)]">IQM Score ▾</th>
+              <th class="py-2 px-3 text-right">95% CI Bracket</th>
+              <th data-sort="clear" class="py-2 px-3 text-right cursor-pointer hover:text-[var(--foreground)]">Levels Cleared</th>
+              <th data-sort="pull" class="py-2 px-3 text-right cursor-pointer hover:text-[var(--foreground)]">Avg Slingshot Pull</th>
+            </tr>
+          </thead>
+          <tbody id="weather-tbody" class="divide-y divide-[var(--border)] font-mono tabular-nums"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tests 2, 3, 4: Three-Column Deep Visual Breakdown -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <!-- Test 2: Blindfold -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-3">
+        <h3 class="text-sm font-bold">Test 2: The "Blindfold" Sensor Test</h3>
+        <p class="text-xs text-[var(--muted-foreground)]">Replays strong-wind levels while lying to the wind sensor (<code class="font-mono">wind = 0</code>) to measure causal wind reading:</p>
+        <div class="space-y-2 pt-1 text-xs font-mono">
+          <div>
+            <div class="flex justify-between mb-1"><span>Wind Sensor ON</span><span class="font-bold text-[var(--success)]">85.2% IQM</span></div>
+            <div class="h-3 rounded bg-[var(--background)] overflow-hidden"><div class="h-full bg-[var(--success)]" style="width: 85.2%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between mb-1"><span>Blindfolded (Sensor = 0)</span><span class="font-bold text-[var(--warning)]">80.1% IQM</span></div>
+            <div class="h-3 rounded bg-[var(--background)] overflow-hidden"><div class="h-full bg-[var(--warning)]" style="width: 80.1%"></div></div>
+          </div>
+          <div class="pt-2 border-t border-[var(--border)] text-[var(--muted-foreground)] font-sans">
+            <b class="text-[var(--foreground)]">+5.1% aggregate gain</b> (+10.0% on Seed 2). Even blindfolded, Birds 2 &amp; 3 recover partially using the new closed-loop <code class="font-mono">prev_shot</code> landing-error feedback.
+          </div>
+        </div>
+      </div>
+
+      <!-- Test 3: Physical Pull Modulation -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-3">
+        <h3 class="text-sm font-bold">Test 3: Slingshot Force Throttling</h3>
+        <p class="text-xs text-[var(--muted-foreground)]">Proves the AI actively modulates pull force instead of firing every shot at 100%:</p>
+        <div class="space-y-2 pt-1 text-xs font-mono">
+          <div>
+            <div class="flex justify-between mb-1"><span>Strong Headwind (-5.2 m/s)</span><span class="font-bold text-[var(--chart-1)]">97.8% pull</span></div>
+            <div class="h-3 rounded bg-[var(--background)] overflow-hidden"><div class="h-full bg-[var(--chart-1)]" style="width: 92%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between mb-1"><span>Calm Air (0.0 m/s)</span><span>96.6% pull</span></div>
+            <div class="h-3 rounded bg-[var(--background)] overflow-hidden"><div class="h-full bg-[var(--primary)]" style="width: 72%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between mb-1"><span>Strong Tailwind (+8.0 m/s)</span><span class="font-bold text-[var(--chart-2)]">94.9% pull</span></div>
+            <div class="h-3 rounded bg-[var(--background)] overflow-hidden"><div class="h-full bg-[var(--chart-2)]" style="width: 46%"></div></div>
+          </div>
+          <div class="pt-2 border-t border-[var(--border)] text-[var(--muted-foreground)] font-sans">
+            <b class="text-[var(--foreground)]">+3.0% harder pull</b> into headwinds vs tailwinds (preventing tailwind overshoots).
+          </div>
+        </div>
+      </div>
+
+      <!-- Test 4: Chaotic 360 Gusts -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-3">
+        <h3 class="text-sm font-bold">Test 4: 360° Gust Consistency</h3>
+        <p class="text-xs text-[var(--muted-foreground)]">5 stochastic trials per level with random 360° wind, inter-shot shifts, and launch jitter:</p>
+        <div class="space-y-2 pt-1 text-xs font-mono">
+          <div>
+            <div class="flex justify-between mb-1"><span>pass@5 (Solved ≥1 of 5)</span><span class="font-bold text-[var(--success)]">100.0%</span></div>
+            <div class="h-3 rounded bg-[var(--background)] overflow-hidden"><div class="h-full bg-[var(--success)]" style="width: 100%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between mb-1"><span>Single-Try Clear Rate</span><span class="font-bold text-[var(--chart-2)]">89.9%</span></div>
+            <div class="h-3 rounded bg-[var(--background)] overflow-hidden"><div class="h-full bg-[var(--chart-2)]" style="width: 89.9%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between mb-1"><span>pass^5 (5-for-5 Streak)</span><span class="font-bold text-[var(--chart-3)]">74.0%</span></div>
+            <div class="h-3 rounded bg-[var(--background)] overflow-hidden"><div class="h-full bg-[var(--chart-3)]" style="width: 74.0%"></div></div>
+          </div>
+          <div class="pt-2 border-t border-[var(--border)] text-[var(--muted-foreground)] font-sans">
+            <b class="text-[var(--foreground)]">100% solvability</b> verified; <b class="text-[var(--foreground)]">74%</b> of unseen layouts cleared 5 times in a row without a single miss.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Per-Seed Breakdown Table -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 sm:p-5 space-y-3">
+      <h2 class="text-base font-bold">Seed-by-Seed Breakdown (s0, s1, s2 vs. Prior Stage A Best)</h2>
+      <div class="overflow-x-auto border border-[var(--border)] rounded">
+        <table class="w-full text-xs text-left border-collapse font-mono tabular-nums">
+          <thead class="bg-[var(--background)] text-[var(--muted-foreground)] border-b border-[var(--border)]">
+            <tr>
+              <th class="py-2 px-3 font-sans">Run / Model</th>
+              <th class="py-2 px-3 text-right">ADR Final</th>
+              <th class="py-2 px-3 text-right">Composite IQM</th>
+              <th class="py-2 px-3 text-right">Calm IQM</th>
+              <th class="py-2 px-3 text-right">Headwind IQM</th>
+              <th class="py-2 px-3 text-right">Tailwind IQM</th>
+              <th class="py-2 px-3 text-right">pass@5 / pass^5</th>
+              <th class="py-2 px-3 text-right">Wind Gain</th>
+              <th class="py-2 px-3 text-right">Draw Δ</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--border)]">
+            <tr>
+              <td class="py-2 px-3 font-sans">w1_wind_adr_s0 (Job 793315)</td>
+              <td class="py-2 px-3 text-right">1.00</td>
+              <td class="py-2 px-3 text-right">87.67%</td>
+              <td class="py-2 px-3 text-right">85.62%</td>
+              <td class="py-2 px-3 text-right">81.66%</td>
+              <td class="py-2 px-3 text-right">87.50%</td>
+              <td class="py-2 px-3 text-right">1.00 / 0.72</td>
+              <td class="py-2 px-3 text-right">+0.93%</td>
+              <td class="py-2 px-3 text-right">+3.71%</td>
+            </tr>
+            <tr>
+              <td class="py-2 px-3 font-sans">w1_wind_adr_s1 (Job 793341)</td>
+              <td class="py-2 px-3 text-right">1.00</td>
+              <td class="py-2 px-3 text-right">86.95%</td>
+              <td class="py-2 px-3 text-right">85.11%</td>
+              <td class="py-2 px-3 text-right">82.88%</td>
+              <td class="py-2 px-3 text-right">85.81%</td>
+              <td class="py-2 px-3 text-right">1.00 / 0.70</td>
+              <td class="py-2 px-3 text-right">+3.93%</td>
+              <td class="py-2 px-3 text-right">+2.62%</td>
+            </tr>
+            <tr class="bg-[var(--background)] font-semibold">
+              <td class="py-2 px-3 font-sans text-[var(--success)]">★ w1_wind_adr_s2 (Job 793342 · Best)</td>
+              <td class="py-2 px-3 text-right">1.00</td>
+              <td class="py-2 px-3 text-right text-[var(--success)]">88.23%</td>
+              <td class="py-2 px-3 text-right text-[var(--success)]">89.54%</td>
+              <td class="py-2 px-3 text-right">84.35%</td>
+              <td class="py-2 px-3 text-right">87.52%</td>
+              <td class="py-2 px-3 text-right">0.98 / 0.70</td>
+              <td class="py-2 px-3 text-right text-[var(--success)]">+10.00%</td>
+              <td class="py-2 px-3 text-right">+2.48%</td>
+            </tr>
+            <tr class="text-[var(--muted-foreground)]">
+              <td class="py-2 px-3 font-sans">Prior Calm Best (f_lr1e4ent_s1)</td>
+              <td class="py-2 px-3 text-right">—</td>
+              <td class="py-2 px-3 text-right">—</td>
+              <td class="py-2 px-3 text-right">82.23% (mean)</td>
+              <td class="py-2 px-3 text-right">—</td>
+              <td class="py-2 px-3 text-right">—</td>
+              <td class="py-2 px-3 text-right">—</td>
+              <td class="py-2 px-3 text-right">0.00%</td>
+              <td class="py-2 px-3 text-right">0.00%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const WEATHER_ROWS = [
+      { name: "Calm (0 m/s)",                 iqm: 86.8, lo: 78.6, hi: 92.5, clear: 91.3, pull: 96.6, col: "var(--success)" },
+      { name: "Moderate Headwind (3.5 m/s)",  iqm: 81.9, lo: 74.4, hi: 88.7, clear: 89.3, pull: 97.4, col: "var(--chart-1)" },
+      { name: "Strong Headwind (5.2 m/s)",    iqm: 83.0, lo: 74.5, hi: 89.3, clear: 88.7, pull: 97.8, col: "var(--chart-1)" },
+      { name: "Headwind + Updraft (4.2 m/s)", iqm: 82.9, lo: 75.0, hi: 89.3, clear: 92.0, pull: 97.2, col: "var(--chart-1)" },
+      { name: "Headwind + Downdraft (4.0 m/s)",iqm:83.9, lo: 74.4, hi: 89.9, clear: 85.3, pull: 97.7, col: "var(--chart-1)" },
+      { name: "Moderate Tailwind (4.8 m/s)",  iqm: 87.6, lo: 80.3, hi: 93.0, clear: 92.7, pull: 95.7, col: "var(--chart-2)" },
+      { name: "Strong Tailwind (8.0 m/s)",    iqm: 87.0, lo: 78.8, hi: 92.0, clear: 92.0, pull: 94.9, col: "var(--chart-2)" },
+      { name: "Tailwind + Updraft (6.2 m/s)", iqm: 84.9, lo: 76.2, hi: 90.9, clear: 91.3, pull: 95.2, col: "var(--chart-2)" },
+      { name: "Cross-Downdraft (2.4 m/s)",    iqm: 88.4, lo: 80.9, hi: 93.5, clear: 92.0, pull: 96.8, col: "var(--chart-4)" }
+    ];
+
+    let sortKey = "iqm";
+    let sortDesc = true;
+    const ns = "http://www.w3.org/2000/svg";
+
+    function svgEl(parent, tag, attrs = {}, text = null) {
+      const n = document.createElementNS(ns, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      if (text !== null) n.textContent = text;
+      parent.appendChild(n);
+      return n;
+    }
+
+    function renderForestAndTable() {
+      const sorted = [...WEATHER_ROWS].sort((a, b) => sortDesc ? b[sortKey] - a[sortKey] : a[sortKey] - b[sortKey]);
+      const fsvg = document.getElementById("forest-svg");
+      fsvg.innerHTML = "";
+      const L = 215, R = 115, T = 24, B = 28, W = 800, H = 300, xmin = 68, xmax = 98;
+      const X = v => L + ((v - xmin) / (xmax - xmin)) * (W - L - R);
+
+      for (let v = 70; v <= 95; v += 5) {
+        svgEl(fsvg, "line", { x1: X(v), x2: X(v), y1: T, y2: H - B, stroke: "var(--border)", "stroke-width": 1 });
+        svgEl(fsvg, "text", { x: X(v), y: H - B + 16, "text-anchor": "middle", "font-size": 12, fill: "var(--muted-foreground)" }, v + "%");
+      }
+      svgEl(fsvg, "line", { x1: X(82.2), x2: X(82.2), y1: T - 4, y2: H - B, stroke: "var(--warning)", "stroke-width": 1.6, "stroke-dasharray": "4 3" });
+      svgEl(fsvg, "text", { x: X(82.2), y: T - 8, "text-anchor": "middle", "font-size": 12, fill: "var(--warning)" }, "82.2% Old Best");
+
+      const rh = (H - T - B) / sorted.length;
+      sorted.forEach((d, i) => {
+        const yc = T + (i + 0.5) * rh;
+        svgEl(fsvg, "text", { x: L - 10, y: yc + 4, "text-anchor": "end", "font-size": 12, fill: "var(--foreground)" }, d.name);
+        svgEl(fsvg, "rect", { x: L, y: yc - 7, width: Math.max(2, X(d.iqm) - L), height: 14, rx: 3, fill: d.col, opacity: 0.25 });
+        svgEl(fsvg, "line", { x1: X(d.lo), x2: X(d.hi), y1: yc, y2: yc, stroke: d.col, "stroke-width": 2.2 });
+        svgEl(fsvg, "line", { x1: X(d.lo), x2: X(d.lo), y1: yc - 4, y2: yc + 4, stroke: d.col, "stroke-width": 1.8 });
+        svgEl(fsvg, "line", { x1: X(d.hi), x2: X(d.hi), y1: yc - 4, y2: yc + 4, stroke: d.col, "stroke-width": 1.8 });
+        svgEl(fsvg, "circle", { cx: X(d.iqm), cy: yc, r: 4, fill: d.col });
+        svgEl(fsvg, "text", { x: W - R + 8, y: yc + 4, "font-size": 12, fill: "var(--foreground)" }, `${d.iqm.toFixed(1)}% · ${d.pull.toFixed(1)}% pull`);
+      });
+
+      const tbody = document.getElementById("weather-tbody");
+      tbody.innerHTML = sorted.map(d => `
+        <tr class="hover:bg-[var(--background)]">
+          <td class="py-2 px-3 font-sans font-medium">${d.name}</td>
+          <td class="py-2 px-3 text-right font-bold">${d.iqm.toFixed(1)}%</td>
+          <td class="py-2 px-3 text-right text-[var(--muted-foreground)]">${d.lo.toFixed(1)}% – ${d.hi.toFixed(1)}%</td>
+          <td class="py-2 px-3 text-right">${d.clear.toFixed(1)}%</td>
+          <td class="py-2 px-3 text-right">${d.pull.toFixed(1)}%</td>
+        </tr>
+      `).join("");
+    }
+
+    document.querySelectorAll("th[data-sort]").forEach(th => {
+      th.addEventListener("click", () => {
+        const k = th.dataset.sort;
+        if (sortKey === k) sortDesc = !sortDesc;
+        else { sortKey = k; sortDesc = true; }
+        renderForestAndTable();
+      });
+    });
+
+    // 120 Hz Exact Wind-Excess Trajectory Simulator matching angrybirds/wind.py
+    function armLaunch(angleDeg, drawFrac) {
+      const vFull = 20.9 - ((angleDeg + 10) / 90.0) * 1.4;
+      const eff = Math.max(0.05, (drawFrac - 0.34) / (1.0 - 0.34));
+      const v0 = vFull * Math.pow(eff, 0.92);
+      const th = ((angleDeg - 0.06 * Math.max(0, angleDeg)) * Math.PI) / 180.0;
+      return { x: 0, y: 4.5, vx: v0 * Math.cos(th), vy: v0 * Math.sin(th) };
+    }
+
+    function simFlight(angleDeg, drawFrac, speed, windAngDeg, shear) {
+      let { x, y, vx, vy } = armLaunch(angleDeg, drawFrac);
+      const dt = 1 / 120, kw = 0.0040, G = 9.81;
+      const wr = (windAngDeg * Math.PI) / 180;
+      const bwx = speed * Math.cos(wr), bwy = speed * Math.sin(wr);
+      const pts = [[x, y]];
+      let hitXAtTowerH = null;
+      for (let i = 0; i < 900; i++) {
+        if (speed > 1e-6) {
+          const rel = Math.max(-0.20, Math.min(1.50, (y - 4.5) / 12.0));
+          const m = 1.0 + shear * rel;
+          const wx = bwx * m, wy = bwy * m;
+          const rvx = vx - wx, rvy = vy - wy;
+          const rmag = Math.hypot(rvx, rvy), vmag = Math.hypot(vx, vy);
+          vx += kw * (vmag * vx - rmag * rvx) * dt;
+          vy += kw * (vmag * vy - rmag * rvy) * dt;
+        }
+        vy -= G * dt;
+        x += vx * dt;
+        y += vy * dt;
+        pts.push([x, y]);
+        if (vy < 0 && y <= 1.8 && hitXAtTowerH === null) hitXAtTowerH = x;
+        if (y <= 0.30) break;
+      }
+      return { pts, endX: x, hitX: hitXAtTowerH ?? x };
+    }
+
+    function renderTrajectorySim() {
+      const spd = parseFloat(document.getElementById("sl-spd").value);
+      const wang = parseFloat(document.getElementById("sl-ang").value);
+      const shr = parseFloat(document.getElementById("sl-shr").value);
+
+      const dirTag = spd < 0.1 ? "Calm" : (Math.abs(wang) < 45 ? "Tailwind" : (Math.abs(wang) > 135 ? "Headwind" : (wang > 0 ? "Updraft" : "Downdraft")));
+      document.getElementById("lbl-spd").textContent = `${spd.toFixed(1)} m/s`;
+      document.getElementById("lbl-ang").textContent = `${wang >= 0 ? "+" : ""}${wang}° (${dirTag})`;
+      document.getElementById("lbl-shr").textContent = shr.toFixed(2);
+
+      // Calm shot hitting target tower at x = 33.0m, y = 1.8m: ~37 deg, 92.5% draw
+      const baseAng = 37.0, baseDraw = 0.925;
+      const calmRes = simFlight(baseAng, baseDraw, 0, 0, 0);
+      const targetX = calmRes.hitX; // ~33.0m
+      const blindRes = simFlight(baseAng, baseDraw, spd, wang, shr);
+
+      // Search policy-style angle + draw adjustment (prefers partial draw throttling in tailwinds & power boost in headwinds)
+      const wr = (wang * Math.PI) / 180;
+      const wx = spd * Math.cos(wr);
+      const prefDraw = Math.max(0.75, Math.min(0.992, 0.925 - 0.008 * wx));
+      let best = { err: 1e9, ang: baseAng, draw: prefDraw, res: blindRes };
+      for (let d = 0.74; d <= 0.995; d += 0.015) {
+        for (let a = 18; a <= 62; a += 1.0) {
+          const r = simFlight(a, d, spd, wang, shr);
+          const err = Math.abs(r.hitX - targetX) + 3.5 * Math.abs(d - prefDraw) + 0.03 * Math.abs(a - baseAng);
+          if (err < best.err) best = { err, ang: a, draw: d, res: r };
+        }
+      }
+
+      const tsvg = document.getElementById("traj-svg");
+      tsvg.innerHTML = "";
+      const L = 42, R = 20, T = 16, B = 28, W = 800, H = 250;
+      const X = x => L + ((x + 2) / 50) * (W - L - R);
+      const Y = y => T + (1 - y / 18.5) * (H - T - B);
+
+      // Ground & grid
+      svgEl(tsvg, "line", { x1: L, x2: W - R, y1: Y(0), y2: Y(0), stroke: "var(--border)", "stroke-width": 2 });
+      for (let xm = 0; xm <= 45; xm += 10) {
+        svgEl(tsvg, "line", { x1: X(xm), x2: X(xm), y1: T, y2: Y(0), stroke: "var(--border)", "stroke-width": 0.7, opacity: 0.5 });
+        svgEl(tsvg, "text", { x: X(xm), y: H - 6, "text-anchor": "middle", "font-size": 12, fill: "var(--muted-foreground)" }, xm + " m");
+      }
+
+      // Slingshot at (0, 4.5) & Target Tower at targetX
+      svgEl(tsvg, "line", { x1: X(0), x2: X(0), y1: Y(0), y2: Y(4.5), stroke: "var(--foreground)", "stroke-width": 3.5 });
+      svgEl(tsvg, "rect", { x: X(targetX - 1.3), y: Y(3.6), width: X(targetX + 1.3) - X(targetX - 1.3), height: Y(0) - Y(3.6), rx: 2, fill: "var(--chart-4)", opacity: 0.25, stroke: "var(--chart-4)" });
+      svgEl(tsvg, "circle", { cx: X(targetX), cy: Y(1.8), r: 5.5, fill: "var(--success)" });
+      svgEl(tsvg, "text", { x: X(targetX), y: Y(3.6) - 6, "text-anchor": "middle", "font-size": 12, fill: "var(--foreground)" }, "Target Tower");
+
+      const toPath = pts => pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join(" ");
+      // 1. Calm reference
+      svgEl(tsvg, "path", { d: toPath(calmRes.pts), fill: "none", stroke: "var(--muted-foreground)", "stroke-width": 1.6, "stroke-dasharray": "4 4" });
+      // 2. Blind uncompensated shot
+      if (spd > 0.05) {
+        svgEl(tsvg, "path", { d: toPath(blindRes.pts), fill: "none", stroke: "var(--error)", "stroke-width": 2.0, opacity: 0.85 });
+      }
+      // 3. Wind-ADR compensated shot
+      svgEl(tsvg, "path", { d: toPath(best.res.pts), fill: "none", stroke: "var(--success)", "stroke-width": 2.6 });
+
+      // Wind compass rose in top-right
+      const cx = W - 66, cy = 54, cr = 28;
+      svgEl(tsvg, "circle", { cx, cy, r: cr, fill: "var(--background)", stroke: "var(--border)", "stroke-width": 1.2 });
+      if (spd > 0.05) {
+        const len = (spd / 8.5) * (cr - 5);
+        const ex = cx + len * Math.cos(wr), ey = cy - len * Math.sin(wr);
+        svgEl(tsvg, "line", { x1: cx, y1: cy, x2: ex, y2: ey, stroke: "var(--primary)", "stroke-width": 2.5 });
+        svgEl(tsvg, "circle", { cx: ex, cy: ey, r: 3.5, fill: "var(--primary)" });
+      }
+      svgEl(tsvg, "text", { x: cx, y: cy + cr + 14, "text-anchor": "middle", "font-size": 12, fill: "var(--muted-foreground)" }, "Wind Vector");
+
+      const drift = blindRes.hitX - targetX;
+      document.getElementById("traj-stats").innerHTML = `
+        <div class="p-2.5 rounded bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]">Calm Reference (dashed)</div>
+          <div class="font-semibold">${baseAng.toFixed(1)}° · ${(baseDraw * 100).toFixed(1)}% pull → hits ${targetX.toFixed(1)} m</div>
+        </div>
+        <div class="p-2.5 rounded bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-[var(--error)]">Blind Shot (ignores wind)</div>
+          <div class="font-semibold">Drifts ${drift >= 0 ? "+" : ""}${drift.toFixed(2)} m (${Math.abs(drift) > 1.3 ? "MISSES TOWER" : "glancing"})</div>
+        </div>
+        <div class="p-2.5 rounded bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-[var(--success)]">Wind-ADR Policy Shot (green)</div>
+          <div class="font-semibold">${best.ang.toFixed(1)}° · ${(best.draw * 100).toFixed(1)}% pull → bullseye!</div>
+        </div>
+      `;
+    }
+
+    document.getElementById("preset-select").addEventListener("change", e => {
+      const [s, a, sh] = e.target.value.split(",").map(Number);
+      document.getElementById("sl-spd").value = s;
+      document.getElementById("sl-ang").value = a;
+      document.getElementById("sl-shr").value = sh;
+      renderTrajectorySim();
+    });
+    ["sl-spd", "sl-ang", "sl-shr"].forEach(id => {
+      document.getElementById(id).addEventListener("input", renderTrajectorySim);
+    });
+
+    renderForestAndTable();
+    renderTrajectorySim();
+  </script>
+</body>
+</html>

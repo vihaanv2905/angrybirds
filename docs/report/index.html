@@ -1,0 +1,624 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>SO-101 Angry Birds Solver</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single reading column (~72ch) with wide figure/table breakouts; lab-notebook tone, slingshot-wood accent + pig-green "pass" + bird-red "issue" */
+:root{
+  --bg:#f6f7f4; --surface:#ffffff; --ink:#1d2421; --muted:#5d6762; --line:#d9ddd6;
+  --accent:#8a5a2b; --accent-soft:#f1e7dc; --good:#2f7d32; --good-soft:#e3f1e2; --bad:#b3261e; --bad-soft:#f8e4e2; --warn:#8a6d00; --warn-soft:#f6efd2;
+  --code:#eef0ec;
+  --f-display:"Archivo",system-ui,sans-serif; --f-body:"IBM Plex Sans",system-ui,sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --c1:#8a5a2b; --c2:#2f6f9f; --c3:#7a4da1; --c4:#c0782b; --c5:#2f7d32; --c6:#b3261e; --c7:#4a8f8a; --c8:#6b6f2a;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141816; --surface:#1c211f; --ink:#e6eae5; --muted:#9aa49e; --line:#2f3733;
+  --accent:#d39b62; --accent-soft:#2e241a; --good:#7cc47f; --good-soft:#1b2c1c; --bad:#f08a80; --bad-soft:#33201e; --warn:#e0c05a; --warn-soft:#2f2a16;
+  --code:#232926; --c1:#d39b62; --c2:#6fb0e0; --c3:#b58ee0; --c4:#e8a560; --c5:#7cc47f; --c6:#f08a80; --c7:#79c9c2; --c8:#c3c873; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141816; --surface:#1c211f; --ink:#e6eae5; --muted:#9aa49e; --line:#2f3733;
+  --accent:#d39b62; --accent-soft:#2e241a; --good:#7cc47f; --good-soft:#1b2c1c; --bad:#f08a80; --bad-soft:#33201e; --warn:#e0c05a; --warn-soft:#2f2a16;
+  --code:#232926; --c1:#d39b62; --c2:#6fb0e0; --c3:#b58ee0; --c4:#e8a560; --c5:#7cc47f; --c6:#f08a80; --c7:#79c9c2; --c8:#c3c873; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.62 var(--f-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 4rem}
+main{max-width:1060px;margin:0 auto}
+.col{max-width:72ch}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(2rem,5vw,3.1rem);font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.65rem;font-weight:700;margin-top:3.2rem;padding-top:1.2rem;border-top:2px solid var(--ink)}
+h3{font-size:1.15rem;font-weight:700;margin-top:1.8rem}
+p,li{margin:.6rem 0}
+a{color:var(--accent)}
+code,.mono{font-family:var(--f-mono);font-size:.86em}
+code{background:var(--code);padding:.08em .35em;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--code);padding:.9rem 1rem;border-radius:6px;overflow-x:auto;font:13px/1.5 var(--f-mono);margin:1rem 0}
+pre code{background:none;padding:0}
+.eyebrow{font:500 .78rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+header{padding-block:3rem 1rem}
+.lede{font-size:1.15rem;color:var(--muted);max-width:68ch;margin-top:1rem}
+.meta{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;margin-top:1.2rem;font:13px var(--f-mono);color:var(--muted)}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:2rem 0}
+.status div{background:var(--surface);padding:1rem 1.1rem;min-width:0}
+.status b{display:block;font:700 1.55rem var(--f-display);font-variant-numeric:tabular-nums}
+.status span{color:var(--muted);font-size:.88rem}
+.pill{display:inline-block;font:500 .72rem var(--f-mono);letter-spacing:.04em;padding:.12rem .5rem;border-radius:99px;white-space:nowrap}
+.p-done{background:var(--good-soft);color:var(--good)} .p-open{background:var(--warn-soft);color:var(--warn)} .p-fail{background:var(--bad-soft);color:var(--bad)}
+.tablewrap{overflow-x:auto;margin:1rem 0;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{padding:.5rem .7rem;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 .74rem var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--code);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.n{text-align:right;font-family:var(--f-mono);font-size:.84rem;white-space:nowrap}
+tr.hl td{background:var(--accent-soft)}
+figure{margin:1.4rem 0}
+figure img,figure video{display:block;width:100%;max-width:100%;border:1px solid var(--line);border-radius:6px;background:#000}
+figure img{background:var(--surface)}
+figcaption{font-size:.85rem;color:var(--muted);margin-top:.45rem}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.2rem}
+.grid2>*{min-width:0}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:.4rem;margin:1.2rem 0;font-size:.85rem}
+.flow div{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:.55rem .7rem;flex:1 1 130px;min-width:0}
+.flow div b{display:block;font-family:var(--f-display);font-size:.95rem}
+.flow div.arm{border-color:var(--accent)}
+.flow i{align-self:center;color:var(--muted);font-style:normal}
+.issue{border-left:3px solid var(--bad);background:var(--surface);padding:.8rem 1rem;margin:1rem 0;border-radius:0 6px 6px 0}
+.issue.minor{border-left-color:var(--warn)}
+.issue h3{margin:0 0 .3rem;font-size:1.02rem}
+.issue p{margin:.35rem 0;font-size:.94rem}
+.issue .fix{color:var(--good)}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:.3rem 1rem;font-size:.92rem}
+.kv dt{font-family:var(--f-mono);font-size:.82rem;color:var(--muted)} .kv dd{margin:0;min-width:0}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:1rem;overflow-x:auto}
+.chart svg{display:block;width:100%;min-width:560px;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font:12px var(--f-mono);margin-top:.6rem}
+.legend span{display:inline-flex;align-items:center;gap:.35rem}
+.legend span::before{content:"";width:14px;height:3px;background:var(--c)}
+nav.toc{font-size:.9rem;columns:2 240px;margin:1rem 0;padding:1rem 1.2rem;background:var(--surface);border:1px solid var(--line);border-radius:6px}
+nav.toc a{display:block;padding:.15rem 0;color:var(--ink);text-decoration:none} nav.toc a:hover{color:var(--accent)}
+.note{font-size:.88rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<main>
+<header>
+  <div class="eyebrow">Project report · ~/angrybirds on Great Lakes · state as of 11 Dec 2026</div>
+  <h1>SO-101 Angry Birds Solver</h1>
+  <p class="lede">A robot arm (the SO-101) learns to play Angry Birds with reinforcement learning—now including observable 360° wind domain randomization with altitude shear and gusts. A neural network reads the level and live wind, modulates both launch angle and slingshot pull strength, and fires a physically modelled slingshot. This page covers everything from the first policy to the Part 3 wind-adaptive runs.</p>
+  <div class="meta"><span>repo: vihaanv2905/angrybirds</span><span>branch: part3-domain-randomization</span><span>Slurm account: engin1</span><span>17 Nov – 11 Dec 2026</span></div>
+</header>
+
+<section class="status" aria-label="Headline numbers">
+  <div><b>14</b><span>training runs of π_aim (11 calm Stage A + 3 Part 3 Wind-ADR seeds on Great Lakes)</span></div>
+  <div><b>0.882</b><span>best composite IQM across calm + 360° wind (w1_wind_adr_s2; 0.895 calm IQM vs 0.822 prior best)</span></div>
+  <div><b>100% / 74%</b><span><code>pass@5</code> capability and <code>pass^5</code> (5-for-5) reliability in chaotic 360° gusting wind</span></div>
+  <div><b>+3.0%</b><span>harder slingshot pull into headwinds (97.8%) vs tailwinds (94.9%), curing <code>draw = 1.00</code> saturation</span></div>
+</section>
+
+<div class="col">
+<p><span class="pill p-done">DONE</span> Part 1, the game environment. <span class="pill p-done">DONE</span> SO-101 co-simulation with a scripted arm. <span class="pill p-done">DONE</span> Stage A, the aiming policy π_aim trained with PPO. <span class="pill p-done">DONE</span> Part 3 (Phase 1), 360° Wind Domain Randomization + OpenAI ADR + Bounded-Mean PPO (<a href="#wind-dr">§15</a>). <span class="pill p-open">NEXT</span> Slingshot string material DR &amp; Stage B/C learned arm controller π_arm on GPU.</p>
+<p class="note">Updated 11 Dec 2026 with the 3-seed Part 3 Wind-ADR runs (<code>w1_wind_adr_s0/s1/s2</code>, 15M new shots) and the aggregate <code>rliable</code> + Anthropic benchmark (<code>runs/w1_wind_adr_benchmark.json</code>).</p>
+</div>
+
+<nav class="toc" aria-label="Contents">
+  <a href="#idea">1. The idea and how the pieces fit</a>
+  <a href="#game">2. Part 1: the game (Box2D)</a>
+  <a href="#robot">3. The robot side (SO-101 in MuJoCo)</a>
+  <a href="#policies">4. Every kind of policy in the project</a>
+  <a href="#ppo">5. How π_aim is trained (PPO details)</a>
+  <a href="#gl">6. Running it on Great Lakes</a>
+  <a href="#timeline">7. Timeline: every job, in order</a>
+  <a href="#results">8. Results, run by run</a>
+  <a href="#videos">9. Watching the policies on the robot</a>
+  <a href="#issues">10. Problems hit and how they were handled</a>
+  <a href="#findings">11. What the results actually say</a>
+  <a href="#next">12. Where it stands and what's next</a>
+  <a href="#files">13. File map and how to reproduce</a>
+  <a href="#glossary">14. Glossary</a>
+  <a href="#wind-dr">15. Part 3: 360° Wind Domain Randomization</a>
+</nav>
+
+<!-- 1 -->
+<h2 id="idea">1. The idea and how the pieces fit</h2>
+<div class="col">
+<p>The project started on 17 Nov 2026 from an Instagram reel titled "Angry Birds, with real physics", which builds a real slingshot from four latex tubes. The goal: train a robot arm with RL to choose the <b>launch angle</b> and <b>force</b> that give the highest Angry Birds score for a given layout of pigs and blocks, and watch it live in the MuJoCo viewer.</p>
+<p>The key design decision is to use <b>two simulators</b> joined by one small message. The game runs in <b>Box2D</b> (the 2-D physics engine the real Angry Birds uses; it handles breakable blocks and tall stacks well). The robot runs in <b>MuJoCo</b>. The only thing passed between them is the bird's <b>release state</b>: position (x, y) and velocity (vx, vy) at the moment it leaves the pouch.</p>
+</div>
+<div class="flow" role="img" aria-label="Pipeline from level to score">
+  <div><b>Level</b>pigs + blocks</div><i>→</i>
+  <div><b>π_aim</b>picks (angle, draw)</div><i>→</i>
+  <div class="arm"><b>Arm</b>grip, pull, hold, release (MuJoCo, 1 ms steps)</div><i>→</i>
+  <div><b>Release</b>x, y, vx, vy</div><i>→</i>
+  <div><b>Box2D</b>flight, impacts, damage</div><i>→</i>
+  <div><b>Score</b>= reward</div>
+</div>
+<div class="col">
+<p>The plan splits learning into stages:</p>
+<ul>
+<li><b>Stage A (done):</b> learn only the aim, π_aim, on CPU. The arm's behaviour is replaced by a <i>measured lookup table</i> of what the scripted SO-101 actually releases for each (angle, draw). That is why a Stage A policy can be played on the simulated robot directly.</li>
+<li><b>Stage B/C (not started):</b> learn the arm motion itself, π_arm, in MuJoCo Playground on a GPU, so the arm produces any requested release within its servo limits.</li>
+<li><b>Join:</b> re-measure what the learned arm can do, then fine-tune π_aim with that arm in the loop.</li>
+</ul>
+<p>Why not one engine: MuJoCo has no breakable bodies and is slow on big stacks; Box2D has no robot arms. Isaac Lab was ruled out because its renderer needs RT-core GPUs and it runs in Singularity on the cluster (<code>README.md</code>, "Why not one engine").</p>
+</div>
+
+<!-- 2 -->
+<h2 id="game">2. Part 1: the game (Box2D)</h2>
+<div class="col">
+<p>Commit <code>52f2561</code> (17 Nov). Files: <code>angrybirds/world.py</code>, <code>config.py</code>, <code>slingshot.py</code>, <code>levels.py</code>, <code>generator.py</code>, <code>env.py</code>.</p>
+<dl class="kv">
+<dt>Engine</dt><dd>Box2D 2.3 (pybox2d), 2-D, 120 Hz, 10 velocity / 8 position solver iterations.</dd>
+<dt>Scale</dt><dd>Science Birds geometry × 1.4 m per unit. Pouch at (0, 4.5 m); structures 22–44 m away.</dd>
+<dt>Bird</dt><dd>Red bird only. r = 0.30 m, 0.75 kg, "bullet" continuous collision. Gravity only by default; optional quadratic drag shortens range ~13%.</dd>
+<dt>Blocks</dt><dd>8 Science Birds shapes + circle + triangle, in wood, ice or stone, each with density, friction, restitution and hit points.</dd>
+<dt>Damage</dt><dd>From Box2D's <code>PostSolve</code> contact impulse. Blocks lose <code>impulse − threshold·dt</code> HP. Pigs lose the same divided by their mass (a velocity change), so a big pig doesn't die from its own weight.</dd>
+<dt>Scoring</dt><dd>Pig 5,000 · destroyed block 500 · each unused bird 10,000 when the level is cleared (classic values, from fan wikis).</dd>
+<dt>Slingshot</dt><dd>The reel's 4 latex tubes, modelled with a 3-term Ogden fit to Treloar's rubber data, hysteresis 0.9: 212 J stored, ~21 m/s launch, 498 N hold force.</dd>
+<dt>Speed</dt><dd>~85 shots/s per CPU core on starter levels.</dd>
+</dl>
+<p>Damage was calibrated by behaviour: a full-speed bird breaks a wood pillar; stone survives with ~50% HP; an ice plank shatters after a 2.5 m fall; a plank dropped 0.5 m kills a pig. Checks: projectile range within 0.21% of the closed form, all starter levels stand still for 5 s, the same shot always gives the same result, and Gymnasium's <code>check_env</code> passes.</p>
+<h3>The levels</h3>
+<p>Four hand-built starter levels (L1–L4), plus a random generator that builds 1–3 structures (towers of 1–3 storeys, stacks, walls, an optional hill), places pigs inside and on top, simulates it with no bird, and rejects the layout unless it stands still and nothing breaks.</p>
+</div>
+<div class="grid2">
+<figure><img src="img/starter_levels.png" alt="The four starter levels L1 to L4 drawn in 2D" loading="lazy"><figcaption>The four starter levels. <code>docs/img/starter_levels.png</code></figcaption></figure>
+<figure><img src="img/generated_levels.png" alt="Examples of randomly generated levels" loading="lazy"><figcaption>Random layouts from <code>generator.py</code>, used for 80% of training episodes in later runs. <code>docs/img/generated_levels.png</code></figcaption></figure>
+</div>
+<div class="col">
+<h3>Ground truth: trying every shot</h3>
+<p>Because the action is only two numbers, <code>scripts/sweep_level.py</code> fires all 181 angles × 80 draws = 14,480 shots per level. This gives the best possible <i>first</i> shot, which is the yardstick for "regret" in the 1-bird runs. Results with the SO-101 launcher are in <code>levels/sweep_best_arm.json</code>:</p>
+</div>
+<div class="tablewrap"><table>
+<tr><th>Level</th><th>Best first shot (arm)</th><th>Best first-shot score</th><th>Best (reel slingshot)</th><th>Max with 3 birds</th><th>Note</th></tr>
+<tr><td>L1 open pig</td><td class="n">−8.5°, 100% draw</td><td class="n">5,000</td><td class="n">−10°, 97.6%</td><td class="n">25,000</td><td>Many ties; 13% of all shots score</td></tr>
+<tr><td>L2 wood shelter</td><td class="n">20.0°, 100%</td><td class="n">11,500</td><td class="n">15.0°, 98.8%</td><td class="n">31,500</td><td>19% of shots score</td></tr>
+<tr><td>L3 reel tower</td><td class="n">24.0°, 95%</td><td class="n">24,000</td><td class="n">65.5°, 94% (lob)</td><td class="n">44,500</td><td>Only 2.7% of shots within 10% of best</td></tr>
+<tr><td>L4 fortress</td><td class="n">25.5°, 99%</td><td class="n">17,000</td><td class="n">23.5°, 94%</td><td class="n">38,500</td><td>Only 0.08% of shots within 10% of best: the hardest level</td></tr>
+</table></div>
+<div class="grid2">
+<figure><img src="img/sweep_L4_fortress.png" alt="Heatmap of first-shot score over angle and draw for L4" loading="lazy"><figcaption>L4 sweep: score (left) and pigs killed (right) for every (draw, angle). The scoring region is a thin arc at high draw; the star is the best shot. <code>docs/img/sweep_L4_fortress.png</code></figcaption></figure>
+<figure><img src="img/sweep_L3_reel_tower.png" alt="Heatmap of first-shot score over angle and draw for L3" loading="lazy"><figcaption>L3 sweep. The low-trajectory and high-lob bands are the two families every Angry Birds player knows. Inside a band the score is noisy because tower collapse is chaotic. <code>docs/img/sweep_L3_reel_tower.png</code></figcaption></figure>
+</div>
+<div class="col"><p>That noise is why the environment adds <b>launch noise</b> (0.3° angle, 1% draw): it stops the agent from learning knife-edge shots that only work because the simulation is exactly repeatable.</p></div>
+<figure style="max-width:640px"><video src="vid/best_L3_reel_tower.mp4" controls muted playsinline preload="metadata"></video><figcaption>The sweep's best first shot on L3, in plain Box2D (no robot). <code>docs/img/best_L3_reel_tower.mp4</code></figcaption></figure>
+
+<!-- 3 -->
+<h2 id="robot">3. The robot side (SO-101 in MuJoCo)</h2>
+<div class="col">
+<p>Commit <code>7cf93be</code> (18 Nov). The SO-101 model comes from MuJoCo Menagerie (Apache-2.0), copied into <code>robot/so101/</code>. The scene is <code>robot/so101/angrybirds_scene.xml</code>; the controller and the link to Box2D are in <code>angrybirds/cosim.py</code>.</p>
+<h3>Why the slingshot is 1:20 scale</h3>
+<p>The reel's slingshot needs about <b>500 N</b> to hold at full draw. The SO-101's STS3215 servos give at most 2.94 N·m, roughly <b>10 N</b> at its reach. So the robot scene is a 1:20 tabletop model: a 3 cm, 20 g bird, a pouch 22.5 cm off the table, 3.7 mm² latex bands with the same Ogden law, needing ~6 N at full draw (≤ 25% of the arm's torque limit). By <b>Froude scaling</b> (lengths × 20, velocities and times × √20), a 4.7 m/s tabletop launch is exactly a 21 m/s game launch. Policies work in game units; the robot works in tabletop units (<code>angrybirds/tabletop.py</code>, <code>LAMBDA = 1/20</code>).</p>
+<h3>How one shot runs</h3>
+</div>
+<div class="tablewrap"><table>
+<tr><th>Phase</th><th>MuJoCo (arm)</th><th>Box2D (game)</th></tr>
+<tr><td>Reach, grip</td><td>Damped-least-squares inverse kinematics on the gripper. The pinch is a <code>connect</code> (pivot) constraint, not a friction grasp.</td><td>idle</td></tr>
+<tr><td>Pull, hold</td><td>IK along the aim line. Ogden band forces applied every step, between <code>mj_step1</code> and <code>mj_step2</code>.</td><td>idle</td></tr>
+<tr><td>Release</td><td>Fingers open. The bird stays welded in the pouch until both bands go slack, then flies free.</td><td>—</td></tr>
+<tr><td>Hand-off</td><td>Bird pose and velocity × (20, √20) → <code>GameWorld.begin_shot</code></td><td>starts the shot</td></tr>
+<tr><td>Flight, impact</td><td>Bird and blocks drawn as mocap bodies copied from Box2D</td><td>steps in lockstep</td></tr>
+</table></div>
+<div class="col">
+<p><b>System identification.</b> The real arm launches a few % slower and a few degrees off the analytic model (gravity during the 27 ms launch, pouch dynamics). <code>scripts/calibrate_launch.py</code> fires the arm over a 19-angle × 8-draw grid (−10° to 80°, draw 0.30 to 1.0) and stores the measured releases in <code>robot/so101/launch_table.npz</code>. Full-draw launch speed in game units falls from 21.3 m/s at −10° to 19.3 m/s at 80°. Draws below ~0.42 leave the bands slack, so the arm launcher only allows draws of 0.45–1.0.</p>
+<p><b>First result, no learning:</b> a scripted IK controller plus a brute-force planner cleared L3 with 2 of 3 birds for <b>33,000 points</b> (62.5° lob kills 3 pigs, 32.5° gets the last one).</p>
+</div>
+<div class="grid2">
+<figure><img src="img/so101_L3_preview.png" alt="SO-101 arm pulling the slingshot in MuJoCo with a HUD" loading="lazy"><figcaption>SO-101 pulling the slingshot. The HUD shows the plan (62.5°, 95% draw), 5.8 N pull force and the planner's expected score. <code>docs/img/so101_L3_preview.png</code></figcaption></figure>
+<figure><video src="vid/so101_L3.mp4" controls muted playsinline preload="metadata"></video><figcaption>Scripted controller clearing L3 (33,000 pts). This is the baseline before any RL. <code>docs/img/so101_L3.mp4</code></figcaption></figure>
+</div>
+<div class="col">
+<h3>Physics gotchas that were solved in this step</h3>
+<ul>
+<li>Band forces must be set between <code>mj_step1</code> and <code>mj_step2</code>. A one-step lag pumps energy in and the pouch blows up.</li>
+<li>The grip had to be a pivot (<code>connect</code>), not a weld: the SO-101 can't point its gripper steeply up at low pull points, so the pouch pivots and the bands align it (band anchors sit 16 mm ahead of the pouch centre).</li>
+<li>Weld/connect anchors must sit on the welded body; an anchor at the world origin lets a soft weld sag.</li>
+<li>The bird stays welded in the pouch until the bands are slack, because a soft pouch–bird contact loses energy.</li>
+<li>Each MuJoCo co-simulation uses ~400 MB, so use at most 2 parallel workers on small machines.</li>
+</ul>
+</div>
+
+<!-- 4 -->
+<h2 id="policies">4. Every kind of policy in the project</h2>
+<div class="col"><p>"Policy" here means anything that decides the shot. Five kinds exist; only one is learned so far.</p></div>
+<div class="tablewrap"><table>
+<tr><th>Policy</th><th>What it is</th><th>Where</th><th>Used for</th></tr>
+<tr><td><b>Random</b></td><td>Uniform random (aim, power) in [−1, 1]².</td><td><code>train/aim_ppo.py</code> → <code>baseline_random.json</code></td><td>Floor for every run. Scores 0 on most starter levels; 10–20% clear rate on unseen layouts.</td></tr>
+<tr><td><b>Sweep oracle</b></td><td>Tries all 14,480 shots and keeps the best. Not a policy you can deploy; it sees the future.</td><td><code>scripts/sweep_level.py</code>, <code>levels/sweep_best_*.json</code></td><td>Upper bound for the first shot ("frac_best").</td></tr>
+<tr><td><b>Scripted planner + IK controller</b></td><td>Searches a grid of shots with the launch table in Box2D, picks the best, and the hand-written IK <code>Controller</code> executes it.</td><td><code>cosim.plan_shot</code>, <code>cosim.Controller</code></td><td>Live demo before RL (33,000 on L3). The <code>Controller</code> still drives the arm in every recording.</td></tr>
+<tr class="hl"><td><b>π_aim (PPO)</b></td><td>A neural net: level observation (473 numbers) → (angle, draw). Two hidden layers of 256 tanh units; Gaussian action noise during training, mean action at test time.</td><td><code>train/aim_ppo.py</code>, exported to <code>runs/&lt;name&gt;/policy*.npz</code>, run by <code>angrybirds/policy.py</code></td><td>All 11 training runs. Plays on the robot via <code>scripts/live.py --policy</code>.</td></tr>
+<tr><td><b>π_arm (planned)</b></td><td>Joint-command policy at 50 Hz that pulls, holds and releases to hit a requested launch. PPO in MuJoCo Playground (Brax or RSL-RL) on A40 GPUs.</td><td><code>docs/PART2_GREATLAKES.md</code> §3 (design only)</td><td>Not built yet.</td></tr>
+</table></div>
+
+<!-- 5 -->
+<h2 id="ppo">5. How π_aim is trained (PPO details)</h2>
+<div class="col">
+<p>Algorithm: <b>PPO</b> from Stable-Baselines3 (the owner chose PPO, with SAC kept only as a fallback), on CPU, with one Box2D environment per core via <code>SubprocVecEnv</code>.</p>
+<h3>The environment as the agent sees it (<code>angrybirds/env.py</code>)</h3>
+<dl class="kv">
+<dt>One step</dt><dd>One bird fired. An episode is one level: it ends when every pig is dead or the birds run out (1 or 3 steps).</dd>
+<dt>Observation</dt><dd>473 numbers: birds left / 3; up to 8 pigs × (x, y, radius, alive); up to 40 blocks × (x, y, width, height, cos θ, sin θ, ice/wood/stone one-hot, HP fraction, present). Positions scaled by 50 (x) and 10 (y). After each shot the observation shows the <i>damaged</i> level.</dd>
+<dt>Action</dt><dd>2 numbers in [−1, 1]. With <code>--launcher arm</code> (default): angle = −10° … 80°, draw = 0.45 … 1.0, looked up in the SO-101 launch table.</dd>
+<dt>Reward</dt><dd>Shot points ÷ 10,000 (so a pig is 0.5, clearing with 2 spare birds adds 2.0).</dd>
+<dt>Shaping</dt><dd>Near-miss penalty on shots that kill nothing: −0.1 × min(closest pig distance, 10 m) / 10. Annealed linearly to 0 over the first 30% of training so it only helps early on.</dd>
+<dt>Launch noise</dt><dd>Gaussian, 0.3° on the angle and 1% on the draw, during training only.</dd>
+</dl>
+<h3>Hyperparameters</h3>
+</div>
+<div class="tablewrap"><table>
+<tr><th>Setting</th><th>Value</th><th>Note</th></tr>
+<tr><td>Network</td><td class="n">256, 256 (separate actor and critic)</td><td>tanh, SB3 <code>MlpPolicy</code></td></tr>
+<tr><td>Learning rate</td><td class="n">3e-4 (a1–a3, t2) → 1e-4 (t1, t3, t4, f)</td><td>Lowered in tuning</td></tr>
+<tr><td>Entropy coefficient</td><td class="n">0 (a1–a3, t1) → 0.005 (t2–t4, f)</td><td>Keeps exploration alive</td></tr>
+<tr><td>Initial log std</td><td class="n">−0.5</td><td>Action noise std ≈ 0.61 at the start</td></tr>
+<tr><td>n_steps × n_envs</td><td class="n">64 × 14 = 896 per update</td><td>14 envs = 16 cores − 2</td></tr>
+<tr><td>Batch size</td><td class="n">448 (a1–a3), 512 (t, f)</td><td>512 does not divide 896; see issues</td></tr>
+<tr><td>Epochs, γ, GAE λ, clip</td><td class="n">10, 0.99, 0.95, 0.2</td><td></td></tr>
+<tr><td>Level mix</td><td class="n">0 (a1, a2) or 0.8 (a3 onward)</td><td>Fraction of episodes on random layouts</td></tr>
+<tr><td>Birds</td><td class="n">1 (a1) or 3</td><td></td></tr>
+</table></div>
+<div class="col">
+<h3>How runs are graded</h3>
+<p>Every 50,000 shots the trainer plays, with the <b>mean action</b> (no noise): the 4 starter levels, and (when level mix &gt; 0) <b>50 held-out random layouts</b> generated from a fixed seed (10,000) that training never uses. It logs a row to <code>metrics.csv</code>. Key numbers:</p>
+<ul>
+<li><code>heldout_mean_frac_max</code>: average of score ÷ that layout's maximum possible score. This is the main generalisation metric.</li>
+<li><code>heldout_clear_rate</code>: fraction of the 50 layouts where every pig died.</li>
+<li><code>frac_best_*</code> (1-bird runs only): score ÷ the sweep's best first shot.</li>
+</ul>
+<p>Whenever the main metric beats its previous best, the trainer saves <code>best_model.zip</code> (full SB3 checkpoint, in <code>~/angrybirds_ckpt/&lt;run&gt;/</code>) and exports <code>runs/&lt;run&gt;/policy_best.npz</code> (numpy-only actor, ~0.7 MB). <b>Note:</b> <code>eval.json</code> is the <i>final</i> model, but the robot tools (<code>live.py</code>, <code>record_cosim.py</code>) load <code>policy_best.npz</code> by default.</p>
+</div>
+
+<!-- 6 -->
+<h2 id="gl">6. Running it on Great Lakes</h2>
+<div class="col">
+<p>π_aim runs on CPU only; the game gains nothing from a GPU. So Stage A used the <code>standard</code> partition, account <code>engin1</code>. The repo lives in <code>~/angrybirds</code> with its own venv (<code>.venv</code>, Python 3.11.5 module). Scratch storage was not available for this account, so checkpoints go to <code>~/angrybirds_ckpt</code> (127 MB in total).</p>
+</div>
+<div class="tablewrap"><table>
+<tr><th>Script</th><th>What it does</th><th>Resources</th></tr>
+<tr><td><code>slurm/setup_greatlakes.sh</code></td><td>One-time venv + requirements</td><td>login node</td></tr>
+<tr><td><code>slurm/test.sbatch</code></td><td>pytest (26 tests) + a 3,000-shot training run</td><td>8 CPU, 16 GB, 20 min</td></tr>
+<tr><td><code>slurm/aim_ppo.sbatch &lt;run&gt; [opts]</code></td><td>Trains π_aim; writes <code>runs/&lt;run&gt;/</code></td><td>written for 36 CPU / 64 GB / 4 h; submitted at 16 CPU (see issues)</td></tr>
+<tr><td><code>slurm/record.sbatch &lt;runs…&gt;</code></td><td>Plays each run on the SO-101 offscreen (EGL) and writes MP4s</td><td>4 CPU, 12 GB, 2 h</td></tr>
+<tr><td><code>slurm/ghosts.sbatch</code></td><td>"Ghost race" demo: every run's attempts overlaid, the best fired by the robot</td><td>12 CPU, 24 GB, 4 h</td></tr>
+<tr><td><code>slurm/sweep.sbatch</code></td><td>Brute-force sweep of a level</td><td>CPU</td></tr>
+</table></div>
+<pre><code># the exact pattern used (from the logs and session history)
+cd ~/angrybirds
+sbatch --cpus-per-task=16 --time=12:00:00 slurm/aim_ppo.sbatch a3_mix --level-mix 0.8 --total-steps 5000000
+sbatch --cpus-per-task=16 --time=14:00:00 slurm/aim_ppo.sbatch f_lr1e4ent_s1 --level-mix 0.8 \
+       --total-steps 5000000 --lr 1e-4 --ent-coef 0.005 --seed 1
+squeue -u $USER            # check now and then, not in a loop
+git add runs/&lt;run&gt; &amp;&amp; git commit -m "run &lt;run&gt;" &amp;&amp; git push</code></pre>
+<div class="col"><p>The Claude Code session doing this ran in <code>tmux</code> on the login node, so it survived laptop disconnects; Slurm jobs keep running regardless of the session.</p></div>
+
+<!-- 7 -->
+<h2 id="timeline">7. Timeline: every job, in order</h2>
+<div class="col"><p class="note">Times are US Eastern. Job IDs and durations come from <code>logs/*.out</code> and <code>runs/*/config.yaml</code>.</p></div>
+<div class="tablewrap"><table>
+<tr><th>When</th><th>Job</th><th>What</th><th>Outcome</th></tr>
+<tr><td>17 Nov</td><td>—</td><td>Plan written; Part 1 game built (<code>52f2561</code>)</td><td><span class="pill p-done">ok</span></td></tr>
+<tr><td>17 Nov eve</td><td>—</td><td>SO-101 co-sim (<code>7cf93be</code>), Part 2 guide, Stage A trainer (<code>de1417e</code>), 60k-shot reference run on a laptop VM (<code>runs/local_a1_starter_1bird</code>)</td><td><span class="pill p-done">ok</span></td></tr>
+<tr><td>17 Nov 22:35</td><td>—</td><td>Slurm account switched from <code>vihaanv</code> to <code>engin1</code> (<code>00e94fc</code>)</td><td><span class="pill p-done">fix</span></td></tr>
+<tr><td>17 Nov 22:49</td><td class="n">66345823</td><td>Test job: 26/26 tests, 3,000-shot run</td><td><span class="pill p-done">passed</span></td></tr>
+<tr><td>17 Nov ~22:50</td><td class="n">66346474</td><td>a1 on a full 36-core node</td><td><span class="pill p-fail">cancelled</span> queued ~1 h 20 min</td></tr>
+<tr><td>18 Nov 02:12–02:34</td><td class="n">66351412</td><td><b>a1_starter_1bird</b>, 16 CPU, 300k shots</td><td><span class="pill p-done">ok</span> 23 min</td></tr>
+<tr><td>18 Nov 05:36–06:42</td><td class="n">66357642</td><td><b>a2_starter_3birds</b>, 1M shots</td><td><span class="pill p-done">ok</span> 66 min</td></tr>
+<tr><td>18 Nov →10:16</td><td class="n">66357643</td><td>a3_mix, first try, 32 GB</td><td><span class="pill p-fail">OOM-killed</span> at 1.9M shots</td></tr>
+<tr><td>18 Nov 10:18–10:51</td><td class="n">66368438 / 495 / 785 / 936</td><td>Memory-leak hunt jobs (<code>~/angrybirds_ckpt/debug/</code>)</td><td>first failed (script path), then found the leak → fix <code>8b2643d</code></td></tr>
+<tr><td>18 Nov 10:52–20:27</td><td class="n">66370706</td><td><b>a3_mix</b>, 5M shots, 64 GB, 12 h limit</td><td><span class="pill p-done">ok</span> 9.6 h, peak 36 GB</td></tr>
+<tr><td>18 Nov 12:30–13:08</td><td class="n">66375740</td><td>Record a1 + a2 on the SO-101 (8 clips)</td><td><span class="pill p-done">ok</span> 41 min</td></tr>
+<tr><td>18 Nov eve</td><td class="n">66400771, 66397053</td><td>Record a3 on starters + held-out layouts 0–3</td><td><span class="pill p-done">ok</span></td></tr>
+<tr><td>18 Nov 20:34 – 19 Nov 06:53</td><td class="n">66397054–57</td><td>Tuning runs <b>t1–t4</b>, 2M shots each</td><td><span class="pill p-done">ok</span> 3.5–4.9 h each</td></tr>
+<tr><td>20 Nov 15:05 – 21 Nov 08:08</td><td class="n">66528807 / 08 / 11</td><td>Final runs <b>f_lr1e4ent_s0/s1/s2</b>, 5M shots each</td><td><span class="pill p-done">ok</span> 8.3–8.7 h each</td></tr>
+<tr><td>20 Nov 19:37</td><td class="n">66542274</td><td>Ghost-race demo, first try</td><td><span class="pill p-fail">cancelled</span> (SIGTERM)</td></tr>
+<tr><td>20 Nov 21:21</td><td class="n">66544816</td><td>Ghost-race demo, all 6 levels + joined video</td><td><span class="pill p-done">ok</span></td></tr>
+<tr><td>22 Nov 12:39</td><td>—</td><td>Last commit: f_lr1e4ent_s2 summary (<code>3e8b69d</code>), pushed</td><td>branch in sync with GitHub</td></tr>
+</table></div>
+
+<!-- 8 -->
+<h2 id="results">8. Results, run by run</h2>
+<div class="col"><p>The runs form a chain. Each one changed one thing based on what the previous one showed.</p></div>
+<div class="tablewrap"><table>
+<tr><th>Run</th><th>What changed</th><th>Shots</th><th>Time</th><th>L1 /25k</th><th>L2 /31.5k</th><th>L3 /44.5k</th><th>L4 /38.5k</th><th>Unseen: frac of max (final · peak)</th><th>Unseen clear</th></tr>
+<tr><td>local_a1</td><td>Laptop smoke test, 1 bird</td><td class="n">60k</td><td class="n">—</td><td class="n">5,000*</td><td class="n">5,500*</td><td class="n">17,500*</td><td class="n">0*</td><td>—</td><td>—</td></tr>
+<tr><td>a1_starter_1bird</td><td>First GL run, 1 bird, starters only</td><td class="n">300k</td><td class="n">23 m</td><td class="n">5,000*</td><td class="n">5,500*</td><td class="n">17,500*</td><td class="n">6,000*</td><td>—</td><td>—</td></tr>
+<tr><td>a2_starter_3birds</td><td>3 birds + clear bonus</td><td class="n">1M</td><td class="n">66 m</td><td class="n">25,000</td><td class="n">31,000</td><td class="n">22,500</td><td class="n">12,000</td><td>—</td><td>—</td></tr>
+<tr><td>a3_mix</td><td>80% random layouts</td><td class="n">5M</td><td class="n">9.6 h</td><td class="n">25,000</td><td class="n">31,000</td><td class="n">42,500</td><td class="n">17,500</td><td class="n">0.764 · 0.792</td><td class="n">94%</td></tr>
+<tr><td>t1_lr1e4</td><td>lr 3e-4 → 1e-4</td><td class="n">2M</td><td class="n">3.5 h</td><td class="n">25,000</td><td class="n">31,000</td><td class="n">43,000</td><td class="n">27,000</td><td class="n">0.763 · 0.795</td><td class="n">90%</td></tr>
+<tr><td>t2_ent005</td><td>entropy 0 → 0.005</td><td class="n">2M</td><td class="n">4.9 h</td><td class="n">25,000</td><td class="n">31,500</td><td class="n">42,500</td><td class="n">27,500</td><td class="n">0.707 · 0.798</td><td class="n">82%</td></tr>
+<tr><td>t3_lr1e4ent_s1</td><td>both, seed 1</td><td class="n">2M</td><td class="n">3.9 h</td><td class="n">25,000</td><td class="n">31,000</td><td class="n">33,000</td><td class="n">12,000</td><td class="n">0.771 · 0.809</td><td class="n">90%</td></tr>
+<tr class="hl"><td>t4_lr1e4ent_s2</td><td>both, seed 2</td><td class="n">2M</td><td class="n">3.8 h</td><td class="n">25,000</td><td class="n">31,000</td><td class="n">43,000</td><td class="n">37,000</td><td class="n">0.803 · 0.803</td><td class="n">96%</td></tr>
+<tr><td>f_lr1e4ent_s0</td><td>t3/t4 settings, 5M, seed 0</td><td class="n">5M</td><td class="n">8.7 h</td><td class="n">25,000</td><td class="n">31,000</td><td class="n">32,500</td><td class="n">27,000</td><td class="n">0.736 · 0.811</td><td class="n">92%</td></tr>
+<tr class="hl"><td>f_lr1e4ent_s1</td><td>seed 1</td><td class="n">5M</td><td class="n">8.3 h</td><td class="n">25,000</td><td class="n">31,000</td><td class="n">33,000</td><td class="n">27,000</td><td class="n">0.760 · <b>0.822</b></td><td class="n">96%</td></tr>
+<tr><td>f_lr1e4ent_s2</td><td>seed 2</td><td class="n">5M</td><td class="n">8.7 h</td><td class="n">25,000</td><td class="n">31,000</td><td class="n">42,500</td><td class="n">12,500</td><td class="n">0.780 · 0.813</td><td class="n">96%</td></tr>
+<tr><td><i>random policy</i></td><td>baseline</td><td></td><td></td><td class="n">0–15k</td><td class="n">0–5.5k</td><td class="n">0</td><td class="n">0</td><td class="n">0.13–0.17</td><td class="n">10–20%</td></tr>
+</table></div>
+<div class="col"><p class="note">Starter-level scores are the <b>final</b> model, played deterministically in Box2D (<code>runs/&lt;run&gt;/eval.json</code>). *1-bird runs, so the max is the one-shot sweep best (5k / 11.5k / 24k / 17k), not the 3-bird max. "Peak" is the best evaluation during training; that checkpoint is <code>policy_best.npz</code>.</p></div>
+
+<h3>Learning curves on unseen layouts</h3>
+<div class="chart">
+  <svg id="curve" viewBox="0 0 860 360" role="img" aria-label="Held-out mean fraction of max versus shots for eight runs"></svg>
+  <div class="legend" id="legend"></div>
+</div>
+<div class="col"><p class="note">Source: <code>runs/*/metrics.csv</code>, column <code>heldout_mean_frac_max</code>, one point per 50k shots. Every run jumps from ~0.04 to ~0.70 in the first 200–500k shots, then crawls and wobbles between 0.70 and 0.82 for millions of shots. No run holds its peak to the end.</p></div>
+
+<h3>What each step taught</h3>
+<div class="col">
+<ul>
+<li><b>a1 (1 bird):</b> It learned. Random scores 0 everywhere; a1 kills a pig on every level and matches the sweep best on L1. But it <b>peaked then got worse</b>: L2 hit 0.96 of best at 100k shots, then fell to 0.48; L3 reached 0.90 at 200k, L4 0.62 at 250k, both slipped again. On L4 it lobs at 60° instead of the sweep's flat 25.5°.</li>
+<li><b>a2 (3 birds):</b> Spare-bird bonuses make clearing in one shot hugely valuable, and it learned that: L1 and L2 cleared with one bird. Its best checkpoint (600k shots) scored 43,000 on L3 and 26,500 on L4; by the end L3 had dropped to 22,500 and L4 to 12,000. Same peak-then-fall pattern.</li>
+<li><b>a3 (random layouts):</b> The big result. Unseen-layout clear rate went from 4% to 94% with no training on those layouts, so the policy learned general aiming, not four memorised answers. It lost nothing on L1–L3 despite seeing them only 20% of the time. On L4 it now <i>adapts between birds</i> (64° → 30° → 26°, close to the sweep best of 25.5°) where earlier runs repeated the same failed lob.</li>
+<li><b>t1–t4 (tuning, 2M each):</b> Lower learning rate plus a little entropy (t3/t4) gave the best peaks. t4 was nearly perfect on all four starters, including <b>37,000 on L4</b>. But t3, with identical settings and a different seed, scored only 12,000 on L4. Seed luck is as large as any setting change.</li>
+<li><b>f_s0/s1/s2 (confirmation, 5M each):</b> The t3/t4 settings, three seeds, longer. All three peaked at 0.81–0.82 (the best yet), cleared 92–96% at the end, and still drifted down after their peak. L4 still swings between 12,500 and 27,000 across seeds.</li>
+</ul>
+</div>
+
+<!-- 9 -->
+<h2 id="videos">9. Watching the policies on the robot</h2>
+<div class="col"><p>These clips are the trained π_aim (its <code>policy_best.npz</code>) choosing shots while the scripted SO-101 actually pulls and releases the slingshot in MuJoCo, rendered offscreen on CPU nodes with EGL (<code>slurm/record.sbatch</code>). Three birds per level, slowed 2×. Robot scores come from <code>logs/record_*.log</code>.</p></div>
+<div class="tablewrap"><table>
+<tr><th>On the robot</th><th>L1</th><th>L2</th><th>L3</th><th>L4</th><th>Held-out 0 / 1 / 2 / 3</th></tr>
+<tr><td>a1</td><td class="n">25,000</td><td class="n">5,500</td><td class="n">42,500</td><td class="n">6,000</td><td>—</td></tr>
+<tr><td>a2</td><td class="n">25,000</td><td class="n">31,000</td><td class="n">42,500</td><td class="n">26,000</td><td>—</td></tr>
+<tr><td>a3</td><td class="n">25,000</td><td class="n">31,000</td><td class="n">42,500</td><td class="n">15,500</td><td class="n">37,000 / 44,000 / 35,000 / 25,000</td></tr>
+</table></div>
+<div class="grid2">
+<figure><video src="vid/a1_L4_fortress.mp4" controls muted playsinline preload="metadata"></video><figcaption>a1 on L4: three near-identical 58° / 43° / 45° lobs, 6,000 pts. Trained with 1 bird, it never learned to change its shot after a miss.</figcaption></figure>
+<figure><video src="vid/a2_L4_fortress.mp4" controls muted playsinline preload="metadata"></video><figcaption>a2 on L4: 59° then 65°, 2 + 1 pigs, 26,000 pts.</figcaption></figure>
+<figure><video src="vid/a3_L3_reel_tower.mp4" controls muted playsinline preload="metadata"></video><figcaption>a3 on L3: one 22.6° shot kills all 4 pigs, then 2 spare birds: 42,500 of 44,500.</figcaption></figure>
+<figure><video src="vid/a3_heldout0.mp4" controls muted playsinline preload="metadata"></video><figcaption>a3 on held-out layout 0, which it never trained on: 37,000 (two 23.4° shots).</figcaption></figure>
+</div>
+<h3>The "ghost race" demo</h3>
+<div class="col"><p><code>scripts/ghost_demo.py</code> (job 66544816). For each level, every run (plus an untrained one) takes 8 attempts in Box2D: attempt 0 is the mean action, the rest sample the policy's learned Gaussian plus launch noise, i.e. what PPO tries during training. The top 3 attempts are replayed on the full robot co-simulation and the best one is fired by the SO-101 (gold trail) while the others play as translucent ghosts. Results are in <code>docs/img/ghosts_*.json</code>; the videos (31 MB) are kept out of git and live in <code>~/angrybirds/docs/img/ghosts_*.mp4</code>.</p>
+<p class="note">Caveat: the demo ran on 20 Nov while the f runs were still training, so it used their partial checkpoints (labelled "(partial)" in the video). And because it keeps the best of 8 sampled attempts, its scores are best-case, not what the deterministic policy scores.</p></div>
+<div class="grid2">
+<figure><video src="vid/ghosts_L4_fortress.mp4" controls muted playsinline preload="metadata"></video><figcaption>Ghost race on L4. Hero: f_s0 attempt #1, Box2D 37,500 → robot 37,500.</figcaption></figure>
+<figure><video src="vid/ghosts_heldout1.mp4" controls muted playsinline preload="metadata"></video><figcaption>Held-out 1. a1's best Box2D attempt (45,000) scored only 5,500 when the robot fired it; f_s1's 44,500 became 34,000. This is the sim-to-robot gap in action.</figcaption></figure>
+</div>
+
+<!-- 10 -->
+<h2 id="issues">10. Problems hit and how they were handled</h2>
+<div class="col"><p>Red = blocked or broke something. Amber = quality issue or caveat still in place.</p></div>
+
+<div class="issue"><h3>Wrong Slurm account</h3>
+<p>The scripts were written for account <code>vihaanv</code>, which isn't a Slurm account.</p>
+<p class="fix">Fix: switched every script, the guide and CLAUDE.md to <code>engin1</code>, the shared College of Engineering account (<code>00e94fc</code>). Check with <code>sacctmgr show assoc user=$USER</code>.</p></div>
+
+<div class="issue"><h3>Guessed scratch path didn't exist; no GitHub access from Great Lakes</h3>
+<p>The guide pointed at <code>/scratch/engin1_root/engin1/$USER</code>, which doesn't exist for this account. Separately, the first push from Great Lakes failed because the cluster account had no GitHub credentials.</p>
+<p class="fix">Fix: clone into <code>~</code>; <code>slurm/common.sh</code> falls back to <code>$HOME/angrybirds_ckpt</code> (<code>629f573</code>). An SSH key from Great Lakes was added to GitHub and the remote switched to SSH.</p></div>
+
+<div class="issue"><h3>Full-node jobs wouldn't start</h3>
+<p>a1 asked for 36 cores and sat in the queue ~1 h 20 min (reasons <code>Priority</code>, then <code>AssocGrpCpuLimit</code>: the shared engin1 account was at its CPU cap). The test job hit the same limit.</p>
+<p class="fix">Fix: cancelled 66346474 and resubmitted at 16 cores (14 envs). Every training run since uses 16 cores. Throughput was 145–250 shots/s, well below the guide's "~3,000/s on 36 cores" estimate, because of fewer cores, PPO update time, evaluation every 50k shots (50 held-out layouts), and the cost of generating and settling random layouts.</p></div>
+
+<div class="issue"><h3>Memory leak killed a3 (OOM at 32 GB)</h3>
+<p>The first a3_mix (66357643) was OOM-killed at 1.9M of 5M shots (<code>logs/aim-ppo-66357643.out</code>: <code>Detected 1 oom_kill event</code>; its partial metrics are in <code>~/angrybirds_ckpt/debug/a3_mix_oom/</code>). Cause: the Box2D world holds the contact listener from C++, where Python's garbage collector can't see it, and the listener held a strong reference back to the <code>GameWorld</code>. So every reset kept the old world alive. Random layouts made it worse because each one is new.</p>
+<p>Evidence: <code>logs/leak-66368495.out</code> (before) shows 41 MB growth per 1,500 random-layout episodes in one process; <code>leak-66368785.out</code> (after) shows 15 MB.</p>
+<p class="fix">Fix (<code>8b2643d</code>): weak reference from listener to world, plus an explicit <code>GameWorld.close()</code> that destroys bodies, called on every reset. a3 resubmitted with 64 GB and 12 h; it finished and peaked at 36 GB. About 11 KB/episode of native growth still remains, so a much longer run could hit the limit again.</p></div>
+
+<div class="issue"><h3>Peak-then-decline during training</h3>
+<p>Every run reaches its best somewhere in the middle and is worse at the end (a1 L2: 0.96 → 0.48; a2 L3: 43k → 22.5k; f_s1 unseen: 0.822 at 2.7M → 0.760 at 5M). Likely causes: constant learning rate, launch noise on chaotic levels making returns very noisy, and the shaping penalty switching off at 30%.</p>
+<p class="fix">Mitigation: <code>policy_best.npz</code> is saved at each new best, and the robot tools load it. Tuning lowered lr to 1e-4 and added entropy 0.005, which raised peaks but didn't stop the drift. A decaying learning rate and shrinking action noise were suggested and not yet tried.</p></div>
+
+<div class="issue minor"><h3>The policy always fires at full draw</h3>
+<p>In every run, every evaluated shot uses draw = 1.00; only the angle varies (<code>eval.json</code> shot lists). The learned action std on draw stays large (0.13–0.43 in <code>runs/*/policy_std.json</code>) while the mean sits past +1 and gets clipped, so small changes to it do nothing. Most sweep bests are at 94–100% draw, so this costs little on the starters, but <b>power isn't really being learned</b>. Short lobs onto close targets would need it.</p></div>
+
+<div class="issue minor"><h3>Huge seed-to-seed variance</h3>
+<p>t3 and t4 had identical settings, different seeds: L4 12,000 vs 37,000; unseen 0.771 vs 0.803. f_s2's final model scores 12,500 on L4 while f_s0/s1 score 27,000. A single run proves little; compare settings over several seeds.</p></div>
+
+<div class="issue minor"><h3>Box2D score ≠ robot score (sim-to-robot gap)</h3>
+<p>Training uses the launch table (bilinear interpolation on a 19 × 8 grid); the robot's real release differs by a few tenths of a m/s and a few tenths of a degree. On chaotic levels that changes the outcome. The ghost demo replays the <i>same</i> attempt in both, so it is the cleanest evidence (<code>logs/ghosts_*.log</code>): held-out 0, a3 attempt 48,000 → 37,500 on the robot and f_s1 47,500 → 28,000; held-out 1, a1 45,000 → 5,500; L4, f_s1 37,000 → 27,500. On L1–L3 the robot matched Box2D almost exactly. Evaluation scores are estimates of what the arm will do.</p></div>
+
+<div class="issue minor"><h3>Tuning runs were not a clean comparison</h3>
+<p>t1–t4 and the f runs used batch size 512 while a1–a3 used 448. With 896 samples per update, 512 doesn't divide evenly, so SB3 trains on one full and one truncated minibatch (the test log shows SB3's warning about this). t runs were also 2M shots vs a3's 5M. Small effects, but they mix into the lr/entropy comparison.</p></div>
+
+<div class="issue minor"><h3>Smaller hiccups</h3>
+<p>The first leak-debug job (66368438) failed because it pointed at a script in a Claude scratch folder the compute node couldn't see; the scripts were moved to <code>~/angrybirds_ckpt/debug/</code>. The first ghost demo job (66542274) was cancelled with SIGTERM before producing output; the rerun worked. Two Claude sessions shared the same working directory and branch on 18 Nov, which left uncommitted files from one session that the other wouldn't touch. Ghost videos are excluded from git on purpose (31 MB).</p></div>
+
+<!-- 11 -->
+<h2 id="findings">11. What the results actually say</h2>
+<div class="col">
+<ol>
+<li><b>Stage A works.</b> A small MLP trained with PPO aims well enough to clear 92–96% of layouts it has never seen and scores 74–82% of the maximum possible on them. Random play: 10–20% and 13–17%.</li>
+<li><b>Random layouts were the turning point.</b> Training on 80% random layouts (a3 onward) didn't hurt the starters and made the policy adapt between birds instead of repeating a failed shot.</li>
+<li><b>Most of the learning happens in the first ~500k shots.</b> The remaining 4.5M shots add ~0.05–0.10 and a lot of wobble. Longer runs mainly help if you keep the best checkpoint.</li>
+<li><b>L4 (fortress) is the hard case.</b> Only 0.08% of shots are within 10% of the best. Its score across runs ranges from 6,000 to 37,000 and depends heavily on seed and checkpoint.</li>
+<li><b>Best policy to use today:</b> <code>runs/f_lr1e4ent_s1/policy_best.npz</code> (unseen 0.822, 96% cleared, saved at 2.7M shots). For the starter levels specifically, t4's final model was the most complete (25k / 31k / 43k / 37k).</li>
+<li><b>Power is the unlearned half of the action.</b> Fixing that (e.g. a narrower draw range, an unclipped squashed-Gaussian, or penalising saturation) is the obvious Stage A improvement left.</li>
+</ol>
+</div>
+
+<!-- 12 -->
+<h2 id="next">12. Where it stands and what's next</h2>
+<div class="col">
+<p><b>Current state (no change since 22 Nov):</b> branch <code>part2-aim-training</code> at <code>3e8b69d</code>, identical on Great Lakes and GitHub. All run summaries committed; ghost videos only on Great Lakes. No jobs running. PRs #1 (Part 1) and #2 (Part 2) open.</p>
+<p><b>Next steps, in the order the plan gives them:</b></p>
+<ol>
+<li>Merge PR #1, then PR #2, into <code>main</code>.</li>
+<li>Optional Stage A polish: decaying learning rate, shrinking action noise, and a fix so the draw is actually learned. Compare over 3 seeds.</li>
+<li><b>Stage B/C, π_arm:</b> port the arm scene to a MuJoCo Playground <code>MjxEnv</code> (band force computed in JAX, arm collisions dropped, grip/nock as toggled equality constraints). Observation: joints, pouch state, target (θ, v), phase clock. Action at 50 Hz: joint position deltas for 4 joints + a release logit. Reward: −‖release velocity − target‖, small penalties near the 2.94 N·m torque limit and joint limits. Randomise servo gain/latency, band area ±10%, bird mass ±10%. Train with Brax PPO on <code>spgpu</code> (A40). Files to add: <code>train/arm_env_mjx.py</code>, <code>train/arm_ppo.py</code>, <code>slurm/arm_ppo.sbatch</code>. The MuJoCo Playground setup from <code>~/greatlakes</code> (pinned <code>playground==0.2.0</code>, Brax 0.14.2) is the natural base.</li>
+<li><b>Join:</b> an <code>ArmPolicyController</code> replaces the scripted <code>Controller</code> in <code>cosim.py</code>; rerun <code>calibrate_launch.py</code> with the learned arm; fine-tune π_aim on the new table; watch it with <code>scripts/live.py</code>.</li>
+</ol>
+</div>
+
+<!-- 13 -->
+<h2 id="files">13. File map and how to reproduce</h2>
+<pre><code>~/angrybirds/
+  angrybirds/  config.py slingshot.py levels.py world.py generator.py   # the game
+               env.py (Gymnasium env, observe())  launchers.py (ArmLauncher)  policy.py (NumpyPolicy)
+               tabletop.py mj_scene.py cosim.py show.py render.py       # robot + co-sim
+  robot/so101/ Menagerie SO-101 + angrybirds_scene.xml + launch_table.npz
+  levels/      L1–L4 XML, sweep_best_arm.json, sweep_best_reel.json
+  train/       aim_ppo.py
+  scripts/     live.py record_cosim.py calibrate_launch.py sweep_level.py make_figures.py ghost_demo.py
+  slurm/       common.sh setup_greatlakes.sh test.sbatch aim_ppo.sbatch record.sbatch ghosts.sbatch sweep.sbatch
+  runs/&lt;run&gt;/  config.yaml metrics.csv eval.json baseline_random.json policy.npz policy_best.npz policy_std.json
+  logs/        Slurm output (gitignored)       docs/img/  figures + MP4s
+~/angrybirds_ckpt/&lt;run&gt;/  best_model.zip final_model.zip tb/  (full SB3 checkpoints + TensorBoard)
+~/angrybirds_ckpt/debug/  leak.py trace.py + the OOM'd a3 partial results</code></pre>
+<pre><code># watch the best policy live on your own machine (macOS: mjpython instead of python)
+python scripts/live.py --level L4_fortress --policy runs/f_lr1e4ent_s1
+# record it on a cluster node
+sbatch slurm/record.sbatch f_lr1e4ent_s1
+# TensorBoard for any run
+tensorboard --logdir ~/angrybirds_ckpt</code></pre>
+
+<!-- 14 -->
+<h2 id="glossary">14. Glossary</h2>
+<dl class="kv col">
+<dt>PPO</dt><dd>Proximal Policy Optimisation: an RL algorithm that improves a policy in small, clipped steps using batches of experience.</dd>
+<dt>π_aim / π_arm</dt><dd>The aiming policy (level → shot) and the planned arm policy (target shot → joint commands).</dd>
+<dt>Draw</dt><dd>How far the pouch is pulled back, as a fraction of the maximum (0.67 m in game units). More draw = faster bird.</dd>
+<dt>Launch table</dt><dd>Measured map from (angle, draw) to the release the scripted SO-101 actually produces.</dd>
+<dt>Froude scaling</dt><dd>Shrinking a gravity-driven system by λ while scaling speeds and times by √λ, so motion looks the same.</dd>
+<dt>Held-out layouts</dt><dd>50 random levels from a fixed seed that training never sees; the test of generalisation.</dd>
+<dt>frac of max</dt><dd>Score ÷ the most a level could give (all pigs, all blocks, spare-bird bonuses).</dd>
+<dt>Shaping</dt><dd>An extra early-training reward term (near-miss penalty) that is removed later.</dd>
+<dt>Entropy coefficient</dt><dd>A bonus for keeping the policy's actions random, so it keeps exploring.</dd>
+<dt>Seed</dt><dd>The random-number starting point. Same settings with a different seed can give very different results here.</dd>
+<dt>IQM (Interquartile Mean)</dt><dd>Olympic-style robust average from <code>rliable</code>: trims the bottom 25% and top 25% of level/seed scores and averages the middle 50%, resisting fluke outliers.</dd>
+<dt>ADR</dt><dd>OpenAI Automatic Domain Randomization: starts with gentle wind (25% scale) and expands difficulty up to 100% only as frontier performance beats 0.68.</dd>
+<dt>pass@5 / pass^5</dt><dd>Given 5 stochastic gusty trials per level: <code>pass@5</code> = cleared at least once (capability ceiling); <code>pass^5</code> = cleared all 5 out of 5 times in a row (reliability).</dd>
+</dl>
+
+<!-- 15 -->
+<h2 id="wind-dr">15. Part 3: 360° Wind Domain Randomization &amp; Bounded-Mean PPO</h2>
+<div class="col">
+<p>Branch <code>part3-domain-randomization</code> (10–11 Dec 2026). Files added/updated: <code>angrybirds/wind.py</code>, <code>angrybirds/sb3_policy.py</code>, <code>angrybirds/eval_metrics.py</code>, <code>angrybirds/env.py</code>, <code>train/aim_ppo.py</code>, <code>scripts/eval_wind_dr.py</code>, <code>slurm/aim_ppo_wind.sbatch</code>.</p>
+<p>To teach the SO-101 aiming policy to adapt to realistic external disturbances without creating physically impossible episodes, we introduced an <b>anisotropic 360° atmospheric wind field</b> (tailwinds up to <code>8.5 m/s</code> at <code>0°</code>, headwinds up to <code>5.5 m/s</code> at <code>±180°</code>, vertical updrafts/downdrafts up to <code>2.5 m/s</code> at <code>±90°</code>, altitude wind shear up to <code>+45%</code> per <code>12 m</code> above the pouch, and inter-bird gusts). A fast per-episode ballistic certifier guarantees every level remains solvable over hills, while <b>wind-excess quadratic coupling</b> keeps calm air (<code>0 m/s</code>) bit-for-bit identical to Stage A.</p>
+<p>Simultaneously, four RL architecture upgrades fixed Stage A's two main pathologies (mid-training decline and <code>draw = 1.00</code> saturation):</p>
+<ul>
+<li><b>Active draw band (<code>0.70–1.00</code>) + <code>BoundedMeanMlpPolicy</code>:</b> eliminates the dead <code>0.45–0.69</code> sub-14 m dirt zone and bounds actor means smoothly with <code>tanh(raw_logits)</code> + pre-squash margin regularisation so gradients never die at the clip boundary.</li>
+<li><b>485-D observation (6 wind extrinsics + 6 closed-loop previous-shot features):</b> lets Birds 2 &amp; 3 correct range errors (<code>miss_dx</code>) from Bird 1 in closed loop.</li>
+<li><b>OpenAI Automatic Domain Randomization (<code>WindADR</code>):</b> ramps wind scale from <code>0.25 → 1.00</code> as frontier performance crosses <code>0.68</code> (all 3 seeds reached <code>1.00</code>).</li>
+<li><b>Stationary hierarchical progress reward + linear LR decay + <code>target_kl = 0.025</code> + exact <code>448</code> minibatches:</b> replaces the disruptive 30% shaping shutoff.</li>
+</ul>
+</div>
+
+<h3>Per-seed training summary (5M shots each on Great Lakes)</h3>
+<div class="tablewrap"><table>
+<tr><th>Seed Run</th><th>Job</th><th>Time</th><th>ADR Scale</th><th>Best Composite IQM</th><th>Calm IQM (Clear)</th><th>Strong Headwind IQM</th><th>Strong Tailwind IQM</th><th>360° Gust IQM</th><th>pass@5 / pass^5</th><th>Causal Wind Gain</th><th>Draw Δ (HW − TW)</th></tr>
+<tr><td>w1_wind_adr_s0</td><td class="n">793315</td><td class="n">9.7 h</td><td class="n">1.00</td><td class="n">0.8767 (@4.85M)</td><td class="n">0.8562 (92%)</td><td class="n">0.8166 (90%)</td><td class="n">0.8750 (92%)</td><td class="n">0.8347</td><td class="n">1.00 / 0.72</td><td class="n">+0.0093</td><td class="n">+0.0371</td></tr>
+<tr><td>w1_wind_adr_s1</td><td class="n">793341</td><td class="n">10.8 h</td><td class="n">1.00</td><td class="n">0.8695 (@2.55M)</td><td class="n">0.8511 (94%)</td><td class="n">0.8288 (90%)</td><td class="n">0.8581 (88%)</td><td class="n">0.8100</td><td class="n">1.00 / 0.70</td><td class="n">+0.0393</td><td class="n">+0.0262</td></tr>
+<tr class="hl"><td><b>w1_wind_adr_s2</b></td><td class="n">793342</td><td class="n">11.6 h</td><td class="n">1.00</td><td class="n"><b>0.8823</b> (@4.80M)</td><td class="n"><b>0.8954</b> (88%)</td><td class="n"><b>0.8435</b> (86%)</td><td class="n"><b>0.8752</b> (96%)</td><td class="n">0.8279</td><td class="n">0.98 / 0.70</td><td class="n"><b>+0.1000</b></td><td class="n">+0.0248</td></tr>
+</table></div>
+
+<h3>Graph 1: The 9-Weather Stress Test (3-Seed Aggregate IQM &amp; 95% Bootstrap CIs on 50 Unseen Layouts)</h3>
+<div class="chart">
+  <svg id="wind-regime-svg" viewBox="0 0 860 350" role="img" aria-label="9-weather stress test IQM scores with 95% confidence intervals and clear rates"></svg>
+</div>
+<div class="col"><p class="note">Source: <code>runs/w1_wind_adr_benchmark.json</code> (150 unseen episodes per weather row: 3 seeds × 50 held-out layouts). Horizontal whiskers show 95% level-clustered stratified bootstrap confidence intervals; the dashed vertical reference marks the previous calm-only Stage A peak (<code>0.822</code>).</p></div>
+
+<div class="tablewrap"><table>
+<tr><th>Weather Condition</th><th>Wind Vector &amp; Shear</th><th>IQM Score (95% CI)</th><th>Levels Cleared</th><th>Avg Slingshot Pull</th></tr>
+<tr class="hl"><td><b>Calm (regression check)</b></td><td>0.0 m/s</td><td class="n"><b>86.8%</b> (78.6%–92.5%)</td><td class="n">91.3%</td><td class="n">96.6%</td></tr>
+<tr><td>Moderate Headwind</td><td>3.5 m/s @ +180° (sh 0.20)</td><td class="n">81.9% (74.4%–88.7%)</td><td class="n">89.3%</td><td class="n">97.4%</td></tr>
+<tr><td>Strong Headwind</td><td>5.2 m/s @ +180° (sh 0.35)</td><td class="n">83.0% (74.5%–89.3%)</td><td class="n">88.7%</td><td class="n"><b>97.8%</b></td></tr>
+<tr><td>Headwind + Updraft</td><td>4.2 m/s @ +152° (sh 0.25)</td><td class="n">82.9% (75.0%–89.3%)</td><td class="n">92.0%</td><td class="n">97.2%</td></tr>
+<tr><td>Headwind + Downdraft</td><td>4.0 m/s @ −155° (sh 0.20)</td><td class="n">83.9% (74.4%–89.9%)</td><td class="n">85.3%</td><td class="n">97.7%</td></tr>
+<tr><td>Moderate Tailwind</td><td>4.8 m/s @ 0° (sh 0.20)</td><td class="n">87.6% (80.3%–93.0%)</td><td class="n">92.7%</td><td class="n">95.7%</td></tr>
+<tr class="hl"><td><b>Strong Tailwind</b></td><td>8.0 m/s @ 0° (sh 0.35)</td><td class="n"><b>87.0%</b> (78.8%–92.0%)</td><td class="n">92.0%</td><td class="n"><b>94.9%</b></td></tr>
+<tr><td>Tailwind + Updraft</td><td>6.2 m/s @ +22° (sh 0.30)</td><td class="n">84.9% (76.2%–90.9%)</td><td class="n">91.3%</td><td class="n">95.2%</td></tr>
+<tr><td>Cross-Downdraft</td><td>2.4 m/s @ −90° (sh 0.15)</td><td class="n"><b>88.4%</b> (80.9%–93.5%)</td><td class="n">92.0%</td><td class="n">96.8%</td></tr>
+</table></div>
+
+<h3>Graph 2: Physical Pull Modulation, "Blindfold" Sensor Test &amp; Chaotic 360° Gust Reliability</h3>
+<div class="chart">
+  <svg id="wind-ablation-svg" viewBox="0 0 860 270" role="img" aria-label="Three panels comparing slingshot pull modulation, blindfold wind ablation, and pass@5 vs pass^5 gust reliability"></svg>
+</div>
+<div class="col">
+<ul>
+<li><b>The "Blindfold" Test (Causal Wind Reading):</b> Replaying strong-wind levels with the wind sensor active scores <b>85.2%</b> IQM versus <b>80.1%</b> when the 6 wind inputs are zeroed out—a <b>+5.1 percentage-point aggregate causal gain</b> (and <b>+10.0 points</b> on Seed 2). Even blindfolded, Birds 2 &amp; 3 recover partially via the new closed-loop <code>prev_shot</code> landing-error features.</li>
+<li><b>Physical Pull Strength Control:</b> Average draw shifts monotonically from <b>94.9%</b> in strong tailwinds to <b>96.6%</b> in calm air and <b>97.8%</b> into strong headwinds (<b>+3.0%</b> harder pull into headwinds, vs <code>0.0%</code> across all prior runs).</li>
+<li><b>Chaotic 360° Gust Consistency:</b> Across 5 random gusting trials per level, single-try clear rate is <b>89.9%</b> (<b>83.1%</b> IQM), <code>pass@5</code> reaches <b>100.0%</b> (every unseen level solved), and <code>pass^5</code> achieves <b>74.0%</b> (5-for-5 consecutive clears with zero misses).</li>
+</ul>
+</div>
+</main>
+
+<script>
+const CURVES={"a3_mix":[[0.0,0.0419],[0.05,0.6432],[0.1,0.6689],[0.15,0.6676],[0.2,0.6946],[0.25,0.701],[0.3,0.6489],[0.35,0.6832],[0.4,0.7376],[0.45,0.6736],[0.5,0.7065],[0.55,0.6912],[0.6,0.7335],[0.65,0.7784],[0.7,0.7249],[0.75,0.7206],[0.8,0.7384],[0.85,0.7447],[0.9,0.7692],[0.95,0.7204],[1.0,0.7784],[1.05,0.6867],[1.1,0.7101],[1.15,0.6953],[1.2,0.7844],[1.25,0.7373],[1.3,0.7432],[1.35,0.7397],[1.4,0.7576],[1.45,0.705],[1.5,0.7688],[1.55,0.7504],[1.6,0.7449],[1.65,0.7166],[1.7,0.7268],[1.75,0.7896],[1.8,0.7622],[1.85,0.7122],[1.9,0.7345],[1.95,0.7595],[2.0,0.7502],[2.05,0.7262],[2.1,0.7479],[2.15,0.7528],[2.2,0.7428],[2.25,0.7503],[2.3,0.7382],[2.35,0.7201],[2.4,0.7073],[2.45,0.7532],[2.5,0.722],[2.55,0.7146],[2.6,0.751],[2.65,0.698],[2.7,0.7193],[2.75,0.7839],[2.8,0.7557],[2.85,0.7275],[2.9,0.6593],[2.95,0.7601],[3.0,0.7752],[3.051,0.7695],[3.101,0.7071],[3.151,0.7289],[3.201,0.7824],[3.251,0.7631],[3.301,0.7338],[3.351,0.7603],[3.401,0.79],[3.451,0.7505],[3.501,0.7425],[3.551,0.7369],[3.601,0.7059],[3.651,0.7413],[3.701,0.7111],[3.751,0.7363],[3.801,0.7712],[3.851,0.6992],[3.901,0.6658],[3.951,0.7377],[4.001,0.7212],[4.051,0.7224],[4.101,0.7185],[4.151,0.779],[4.201,0.7466],[4.251,0.7373],[4.301,0.7439],[4.351,0.7377],[4.401,0.7662],[4.451,0.7622],[4.501,0.7924],[4.551,0.7419],[4.601,0.7181],[4.651,0.7491],[4.701,0.7848],[4.751,0.7679],[4.801,0.752],[4.851,0.776],[4.901,0.7187],[4.951,0.763],[5.001,0.7638]],"t1_lr1e4":[[0.0,0.0419],[0.05,0.5179],[0.1,0.6193],[0.15,0.6643],[0.2,0.6857],[0.25,0.6545],[0.3,0.6676],[0.35,0.6544],[0.4,0.6825],[0.45,0.7374],[0.5,0.702],[0.55,0.69],[0.6,0.7016],[0.65,0.7252],[0.7,0.712],[0.75,0.7284],[0.8,0.7288],[0.85,0.6679],[0.9,0.7098],[0.95,0.6867],[1.0,0.7615],[1.05,0.7348],[1.1,0.731],[1.15,0.7484],[1.2,0.7192],[1.25,0.7194],[1.3,0.7207],[1.35,0.795],[1.4,0.7853],[1.45,0.7598],[1.5,0.7245],[1.55,0.7672],[1.6,0.7686],[1.65,0.7308],[1.7,0.7604],[1.75,0.7551],[1.8,0.6984],[1.85,0.7521],[1.9,0.7561],[1.95,0.7662],[2.0,0.7844],[2.001,0.7631]],"t2_ent005":[[0.0,0.0419],[0.05,0.6203],[0.1,0.6393],[0.15,0.6612],[0.2,0.7155],[0.25,0.6377],[0.3,0.7306],[0.35,0.6713],[0.4,0.7131],[0.45,0.7218],[0.5,0.7236],[0.55,0.745],[0.6,0.7075],[0.65,0.727],[0.7,0.7406],[0.75,0.7179],[0.8,0.6965],[0.85,0.7449],[0.9,0.7012],[0.95,0.7176],[1.0,0.7509],[1.05,0.7498],[1.1,0.7563],[1.15,0.6846],[1.2,0.7345],[1.25,0.7018],[1.3,0.7464],[1.35,0.7862],[1.4,0.7578],[1.45,0.7744],[1.5,0.7496],[1.55,0.7876],[1.6,0.7745],[1.65,0.7178],[1.7,0.7975],[1.75,0.7536],[1.8,0.7225],[1.85,0.7132],[1.9,0.7406],[1.95,0.7611],[2.0,0.7683],[2.001,0.7073]],"t3_lr1e4ent_s1":[[0.0,0.0419],[0.05,0.5782],[0.1,0.6046],[0.15,0.5601],[0.2,0.6057],[0.25,0.5938],[0.3,0.5901],[0.35,0.6649],[0.4,0.666],[0.45,0.6768],[0.5,0.6884],[0.55,0.6849],[0.6,0.7246],[0.65,0.6858],[0.7,0.7143],[0.75,0.6565],[0.8,0.7151],[0.85,0.6878],[0.9,0.6936],[0.95,0.7083],[1.0,0.737],[1.05,0.749],[1.1,0.7116],[1.15,0.7211],[1.2,0.7027],[1.25,0.7378],[1.3,0.7555],[1.35,0.7588],[1.4,0.734],[1.45,0.7876],[1.5,0.7307],[1.55,0.7588],[1.6,0.7499],[1.65,0.7765],[1.7,0.8094],[1.75,0.7856],[1.8,0.7439],[1.85,0.7786],[1.9,0.7611],[1.95,0.7427],[2.0,0.7873],[2.001,0.7705]],"t4_lr1e4ent_s2":[[0.0,0.0388],[0.05,0.5871],[0.1,0.6471],[0.15,0.603],[0.2,0.6819],[0.25,0.6803],[0.3,0.7279],[0.35,0.666],[0.4,0.6454],[0.45,0.7619],[0.5,0.6965],[0.55,0.6922],[0.6,0.6781],[0.65,0.7322],[0.7,0.6613],[0.75,0.748],[0.8,0.7463],[0.85,0.6987],[0.9,0.7447],[0.95,0.7008],[1.0,0.7236],[1.05,0.711],[1.1,0.7283],[1.15,0.715],[1.2,0.7331],[1.25,0.7562],[1.3,0.7355],[1.35,0.7185],[1.4,0.7145],[1.45,0.7514],[1.5,0.7197],[1.55,0.7226],[1.6,0.7735],[1.65,0.7616],[1.7,0.7442],[1.75,0.7656],[1.8,0.7602],[1.85,0.7899],[1.9,0.7623],[1.95,0.7643],[2.0,0.756],[2.001,0.803]],"f_lr1e4ent_s0":[[0.0,0.0419],[0.05,0.5515],[0.1,0.648],[0.15,0.621],[0.2,0.6285],[0.25,0.6099],[0.3,0.6492],[0.35,0.6424],[0.4,0.693],[0.45,0.7135],[0.5,0.6927],[0.55,0.6611],[0.6,0.7466],[0.65,0.7174],[0.7,0.7048],[0.75,0.7267],[0.8,0.7224],[0.85,0.7063],[0.9,0.7402],[0.95,0.677],[1.0,0.7277],[1.05,0.7073],[1.1,0.7484],[1.15,0.6976],[1.2,0.7413],[1.25,0.7103],[1.3,0.7485],[1.35,0.7168],[1.4,0.7463],[1.45,0.7448],[1.5,0.7585],[1.55,0.7807],[1.6,0.7319],[1.65,0.7392],[1.7,0.7028],[1.75,0.7843],[1.8,0.7316],[1.85,0.7531],[1.9,0.7594],[1.95,0.7452],[2.0,0.7677],[2.05,0.7649],[2.1,0.7417],[2.15,0.7849],[2.2,0.7866],[2.25,0.764],[2.3,0.7714],[2.35,0.7746],[2.4,0.7566],[2.45,0.7647],[2.5,0.7429],[2.55,0.7796],[2.6,0.7592],[2.65,0.727],[2.7,0.7713],[2.75,0.7631],[2.8,0.7729],[2.85,0.7742],[2.9,0.7632],[2.95,0.7582],[3.0,0.7912],[3.051,0.7239],[3.101,0.722],[3.151,0.7077],[3.201,0.7506],[3.251,0.7448],[3.301,0.7774],[3.351,0.7945],[3.401,0.745],[3.451,0.7572],[3.501,0.7797],[3.551,0.786],[3.601,0.7863],[3.651,0.7383],[3.701,0.7616],[3.751,0.7558],[3.801,0.7659],[3.851,0.7622],[3.901,0.7563],[3.951,0.7517],[4.001,0.7654],[4.051,0.7662],[4.101,0.7238],[4.151,0.7361],[4.201,0.7351],[4.251,0.7958],[4.301,0.8112],[4.351,0.7839],[4.401,0.7479],[4.451,0.7926],[4.501,0.7401],[4.551,0.7945],[4.601,0.7813],[4.651,0.7808],[4.701,0.7982],[4.751,0.7916],[4.801,0.7799],[4.851,0.7487],[4.901,0.7798],[4.951,0.708],[5.001,0.736]],"f_lr1e4ent_s1":[[0.0,0.0419],[0.05,0.6142],[0.1,0.6142],[0.15,0.6214],[0.2,0.6915],[0.25,0.6462],[0.3,0.6122],[0.35,0.6283],[0.4,0.6887],[0.45,0.7439],[0.5,0.6867],[0.55,0.6974],[0.6,0.6619],[0.65,0.726],[0.7,0.6713],[0.75,0.7146],[0.8,0.6606],[0.85,0.7239],[0.9,0.7148],[0.95,0.7037],[1.0,0.7095],[1.05,0.7359],[1.1,0.7491],[1.15,0.7633],[1.2,0.7224],[1.25,0.7078],[1.3,0.7848],[1.35,0.7294],[1.4,0.7473],[1.45,0.7854],[1.5,0.7839],[1.55,0.8021],[1.6,0.7725],[1.65,0.733],[1.7,0.7623],[1.75,0.7495],[1.8,0.7685],[1.85,0.767],[1.9,0.7804],[1.95,0.7683],[2.0,0.7701],[2.05,0.7435],[2.1,0.8071],[2.15,0.7698],[2.2,0.7396],[2.25,0.7639],[2.3,0.72],[2.35,0.7407],[2.4,0.7826],[2.45,0.7746],[2.5,0.7927],[2.55,0.7836],[2.6,0.7827],[2.65,0.7609],[2.7,0.8223],[2.75,0.7727],[2.8,0.7592],[2.85,0.7482],[2.9,0.7636],[2.95,0.7474],[3.0,0.7442],[3.051,0.7539],[3.101,0.7451],[3.151,0.7777],[3.201,0.796],[3.251,0.7711],[3.301,0.7364],[3.351,0.7375],[3.401,0.7685],[3.451,0.7512],[3.501,0.7795],[3.551,0.7803],[3.601,0.7406],[3.651,0.7862],[3.701,0.757],[3.751,0.7573],[3.801,0.7453],[3.851,0.7768],[3.901,0.809],[3.951,0.7717],[4.001,0.7769],[4.051,0.7623],[4.101,0.767],[4.151,0.786],[4.201,0.7276],[4.251,0.749],[4.301,0.7794],[4.351,0.7182],[4.401,0.7726],[4.451,0.7503],[4.501,0.7325],[4.551,0.8022],[4.601,0.8005],[4.651,0.7902],[4.701,0.7519],[4.751,0.7428],[4.801,0.7278],[4.851,0.7773],[4.901,0.7343],[4.951,0.8152],[5.001,0.7603]],"f_lr1e4ent_s2":[[0.0,0.0388],[0.05,0.5677],[0.1,0.6115],[0.15,0.5585],[0.2,0.6323],[0.25,0.6204],[0.3,0.6095],[0.35,0.6514],[0.4,0.6759],[0.45,0.6583],[0.5,0.7079],[0.55,0.6792],[0.6,0.7197],[0.65,0.6817],[0.7,0.6959],[0.75,0.6949],[0.8,0.6842],[0.85,0.7682],[0.9,0.701],[0.95,0.7343],[1.0,0.7298],[1.05,0.6921],[1.1,0.7272],[1.15,0.7322],[1.2,0.6839],[1.25,0.7484],[1.3,0.7656],[1.35,0.7],[1.4,0.7054],[1.45,0.7608],[1.5,0.7617],[1.55,0.7858],[1.6,0.8064],[1.65,0.7726],[1.7,0.7753],[1.75,0.7854],[1.8,0.8002],[1.85,0.7285],[1.9,0.7836],[1.95,0.7751],[2.0,0.7851],[2.05,0.7738],[2.1,0.764],[2.15,0.718],[2.2,0.7434],[2.25,0.7466],[2.3,0.7945],[2.35,0.8034],[2.4,0.7438],[2.45,0.7974],[2.5,0.788],[2.55,0.7733],[2.6,0.8096],[2.65,0.7742],[2.7,0.7778],[2.75,0.79],[2.8,0.7873],[2.85,0.7785],[2.9,0.7773],[2.95,0.7453],[3.0,0.7688],[3.051,0.7786],[3.101,0.7788],[3.151,0.7992],[3.201,0.7474],[3.251,0.7243],[3.301,0.7503],[3.351,0.7844],[3.401,0.7708],[3.451,0.6824],[3.501,0.7439],[3.551,0.7873],[3.601,0.7484],[3.651,0.756],[3.701,0.7672],[3.751,0.7715],[3.801,0.7154],[3.851,0.7537],[3.901,0.7307],[3.951,0.7999],[4.001,0.7946],[4.051,0.8022],[4.101,0.7733],[4.151,0.7669],[4.201,0.777],[4.251,0.787],[4.301,0.777],[4.351,0.8134],[4.401,0.7947],[4.451,0.7761],[4.501,0.7909],[4.551,0.773],[4.601,0.7852],[4.651,0.7692],[4.701,0.7951],[4.751,0.759],[4.801,0.7544],[4.851,0.7938],[4.901,0.7512],[4.951,0.79],[5.001,0.7797]],"a1_starter_1bird":[[0.0,0.0],[0.05,28000.0],[0.1,28500.0],[0.15,33500.0],[0.2,32000.0],[0.25,38000.0],[0.3,33000.0],[0.3,34000.0]],"a2_starter_3birds":[[0.0,0.0],[0.05,63000.0],[0.1,78000.0],[0.15,80000.0],[0.2,99500.0],[0.25,76500.0],[0.3,110000.0],[0.35,100500.0],[0.4,115500.0],[0.45,114000.0],[0.5,111000.0],[0.55,90500.0],[0.6,125500.0],[0.65,109500.0],[0.7,115000.0],[0.75,114500.0],[0.8,109500.0],[0.85,102000.0],[0.9,125500.0],[0.95,124500.0],[1.0,114500.0],[1.001,90500.0]]};
+(function(){
+  const svg=document.getElementById('curve'), lg=document.getElementById('legend');
+  const W=860,H=360,L=52,R=16,T=14,B=40, xmax=5.0, ymin=0, ymax=0.9;
+  const X=v=>L+(v/xmax)*(W-L-R), Y=v=>T+(1-(v-ymin)/(ymax-ymin))*(H-T-B);
+  const ns='http://www.w3.org/2000/svg';
+  const el=(n,a,t)=>{const e=document.createElementNS(ns,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;svg.appendChild(e);return e;};
+  for(let y=0;y<=0.9001;y+=0.1){el('line',{x1:L,x2:W-R,y1:Y(y),y2:Y(y),stroke:'var(--line)','stroke-width':1});
+    el('text',{x:L-8,y:Y(y)+4,'text-anchor':'end','font-size':11,'font-family':'IBM Plex Mono,monospace',fill:'var(--muted)'},y.toFixed(1));}
+  for(let x=0;x<=5;x++){el('text',{x:X(x),y:H-B+18,'text-anchor':'middle','font-size':11,'font-family':'IBM Plex Mono,monospace',fill:'var(--muted)'},x+'M');}
+  el('text',{x:(L+W-R)/2,y:H-4,'text-anchor':'middle','font-size':12,fill:'var(--muted)','font-family':'IBM Plex Sans,sans-serif'},'shots trained');
+  el('text',{x:14,y:(T+H-B)/2,'text-anchor':'middle','font-size':12,fill:'var(--muted)',transform:`rotate(-90 14 ${(T+H-B)/2})`,'font-family':'IBM Plex Sans,sans-serif'},'unseen layouts: frac of max');
+  el('line',{x1:L,x2:W-R,y1:Y(0.17),y2:Y(0.17),stroke:'var(--muted)','stroke-dasharray':'4 4','stroke-width':1});
+  el('text',{x:W-R-4,y:Y(0.17)-5,'text-anchor':'end','font-size':11,fill:'var(--muted)','font-family':'IBM Plex Mono,monospace'},'random policy ≈ 0.17');
+  const runs=[['a3_mix','--c1'],['t1_lr1e4','--c2'],['t2_ent005','--c3'],['t3_lr1e4ent_s1','--c4'],['t4_lr1e4ent_s2','--c7'],['f_lr1e4ent_s0','--c8'],['f_lr1e4ent_s1','--c5'],['f_lr1e4ent_s2','--c6']];
+  runs.forEach(([k,c])=>{const pts=CURVES[k]; if(!pts) return;
+    const d=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
+    el('path',{d,fill:'none',stroke:`var(${c})`,'stroke-width':k==='f_lr1e4ent_s1'?2.6:1.5,'stroke-linejoin':'round',opacity:k.startsWith('f_')||k==='a3_mix'?1:.75});
+    let best=pts.reduce((a,b)=>b[1]>a[1]?b:a); el('circle',{cx:X(best[0]),cy:Y(best[1]),r:3.2,fill:`var(${c})`});
+    const s=document.createElement('span'); s.style.setProperty('--c',`var(${c})`); s.textContent=k+' (peak '+best[1].toFixed(3)+')'; lg.appendChild(s);});
+})();
+
+(function(){
+  const svg=document.getElementById('wind-regime-svg');
+  if(!svg) return;
+  const ns='http://www.w3.org/2000/svg';
+  const el=(n,a,t)=>{const e=document.createElementNS(ns,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;svg.appendChild(e);return e;};
+  const rows=[
+    ['Cross-Downdraft (2.4 m/s)',88.4,80.9,93.5,92.0,96.8,'--c7'],
+    ['Moderate Tailwind (4.8 m/s)',87.6,80.3,93.0,92.7,95.7,'--c5'],
+    ['Strong Tailwind (8.0 m/s)',87.0,78.8,92.0,92.0,94.9,'--c5'],
+    ['Calm (0 m/s baseline)',86.8,78.6,92.5,91.3,96.6,'--c1'],
+    ['Tailwind + Updraft (6.2 m/s)',84.9,76.2,90.9,91.3,95.2,'--c7'],
+    ['Headwind + Downdraft (4.0 m/s)',83.9,74.4,89.9,85.3,97.7,'--c2'],
+    ['Strong Headwind (5.2 m/s)',83.0,74.5,89.3,88.7,97.8,'--c2'],
+    ['Headwind + Updraft (4.2 m/s)',82.9,75.0,89.3,92.0,97.2,'--c2'],
+    ['Moderate Headwind (3.5 m/s)',81.9,74.4,88.7,89.3,97.4,'--c2']
+  ];
+  const L=220,R=135,T=26,B=34,W=860,H=350,xmin=65,xmax=100;
+  const X=v=>L+((v-xmin)/(xmax-xmin))*(W-L-R);
+  for(let v=70;v<=100;v+=5){
+    el('line',{x1:X(v),x2:X(v),y1:T,y2:H-B,stroke:'var(--line)','stroke-width':1});
+    el('text',{x:X(v),y:H-B+18,'text-anchor':'middle','font-size':11,'font-family':'IBM Plex Mono,monospace',fill:'var(--muted)'},v+'%');
+  }
+  el('line',{x1:X(82.2),x2:X(82.2),y1:T-6,y2:H-B,stroke:'var(--accent)','stroke-width':1.6,'stroke-dasharray':'5 4'});
+  el('text',{x:X(82.2),y:T-10,'text-anchor':'middle','font-size':11,'font-family':'IBM Plex Mono,monospace',fill:'var(--accent)'},'Stage A calm peak (82.2%)');
+  const rowH=(H-T-B)/rows.length;
+  rows.forEach(([name,iqm,lo,hi,clr,pull,col],i)=>{
+    const yc=T+(i+0.5)*rowH;
+    el('text',{x:L-10,y:yc+4,'text-anchor':'end','font-size':12,'font-family':'IBM Plex Sans,sans-serif',fill:'var(--ink)'},name);
+    el('rect',{x:L,y:yc-8,width:Math.max(2,X(iqm)-L),height:16,rx:3,fill:`var(${col})`,opacity:0.28});
+    el('line',{x1:X(lo),x2:X(hi),y1:yc,y2:yc,stroke:`var(${col})`,'stroke-width':2.2});
+    el('line',{x1:X(lo),x2:X(lo),y1:yc-4,y2:yc+4,stroke:`var(${col})`,'stroke-width':1.8});
+    el('line',{x1:X(hi),x2:X(hi),y1:yc-4,y2:yc+4,stroke:`var(${col})`,'stroke-width':1.8});
+    el('circle',{cx:X(iqm),cy:yc,r:4.2,fill:`var(${col})`});
+    el('text',{x:W-R+10,y:yc+4,'font-size':11.5,'font-family':'IBM Plex Mono,monospace',fill:'var(--ink)'},`${iqm.toFixed(1)}% · clr ${clr.toFixed(0)}%`);
+  });
+})();
+
+(function(){
+  const svg=document.getElementById('wind-ablation-svg');
+  if(!svg) return;
+  const ns='http://www.w3.org/2000/svg';
+  const el=(n,a,t)=>{const e=document.createElementNS(ns,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;svg.appendChild(e);return e;};
+  const panels=[
+    {title:'1. Slingshot Pull vs Wind',x0:20,w:250,ymin:92,ymax:100.5,bars:[['Tailwind',94.9,'--c5'],['Calm',96.6,'--c1'],['Headwind',97.8,'--c2'],['Old Runs',100.0,'--muted']]},
+    {title:'2. Blindfold Sensor Test (IQM)',x0:305,w:250,ymin:70,ymax:92,bars:[['Sensor ON',85.2,'--c5'],['Blindfold',80.1,'--c6'],['s2 Aware',86.0,'--c2'],['s2 Blind',76.0,'--muted']]},
+    {title:'3. 360° Gust Consistency',x0:590,w:250,ymin:0,ymax:105,bars:[['pass@5',100.0,'--c5'],['1-Try Clr',89.9,'--c2'],['Gust IQM',83.1,'--c1'],['pass^5',74.0,'--c3']]}
+  ];
+  panels.forEach(p=>{
+    const T=34,B=42,H=270,bw=42,gap=(p.w-p.bars.length*bw)/(p.bars.length+1);
+    el('text',{x:p.x0+p.w/2,y:18,'text-anchor':'middle','font-size':12.5,'font-weight':'700','font-family':'Archivo,sans-serif',fill:'var(--ink)'},p.title);
+    el('line',{x1:p.x0,x2:p.x0+p.w,y1:H-B,y2:H-B,stroke:'var(--line)','stroke-width':1.2});
+    p.bars.forEach(([lbl,val,col],i)=>{
+      const bx=p.x0+gap+i*(bw+gap);
+      const frac=Math.max(0,Math.min(1,(val-p.ymin)/(p.ymax-p.ymin)));
+      const bh=frac*(H-T-B);
+      el('rect',{x:bx,y:H-B-bh,width:bw,height:bh,rx:4,fill:`var(${col})`,opacity:0.85});
+      el('text',{x:bx+bw/2,y:H-B-bh-6,'text-anchor':'middle','font-size':11,'font-family':'IBM Plex Mono,monospace',fill:'var(--ink)'},val.toFixed(1)+'%');
+      el('text',{x:bx+bw/2,y:H-B+16,'text-anchor':'middle','font-size':11,'font-family':'IBM Plex Sans,sans-serif',fill:'var(--muted)'},lbl);
+    });
+  });
+})();
+</script>
+
+</body></html>

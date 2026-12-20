@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Calm Air (0 m/s): Pre-DR vs Carbon Wind-ADR</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 8px);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .title {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .legend {
+    display: flex;
+    gap: 12px;
+    font-size: 11px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    color: var(--muted-foreground);
+  }
+  .leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+  .chart-box {
+    width: 100%;
+    overflow-x: auto;
+  }
+  .chart-box svg {
+    display: block;
+    width: 100%;
+    min-width: 480px;
+    height: 240px;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+  }
+  .card-mini {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 8px);
+    padding: 16px;
+  }
+  .lbl { font-size: 11px; color: var(--muted-foreground); }
+  .val {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 18px;
+    font-weight: 700;
+    margin-top: 3px;
+  }
+  .sub { font-size: 11px; color: var(--muted-foreground); margin-top: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="summary-grid">
+    <div class="card-mini">
+      <div class="lbl">Calm Air IQM (3-Seed)</div>
+      <div class="val" style="color:var(--success)">86.8% vs 84.6%</div>
+      <div class="sub">Carbon +2.2% higher score efficiency</div>
+    </div>
+    <div class="card-mini">
+      <div class="lbl">Best Single Seed (Calm IQM)</div>
+      <div class="val" style="color:var(--chart-2)">89.5% vs 85.1%</div>
+      <div class="sub">w1_s2 beats f_s2 by +4.4 pts</div>
+    </div>
+    <div class="card-mini">
+      <div class="lbl">Calm Clear Rate (3-Seed)</div>
+      <div class="val" style="color:var(--warning)">91.3% vs 95.3%</div>
+      <div class="sub">Pre-DR +4.0% (100% vs 10% calm train)</div>
+    </div>
+    <div class="card-mini">
+      <div class="lbl">Slingshot Pull in Calm Air</div>
+      <div class="val" style="color:var(--chart-1)">96.6% vs 100%</div>
+      <div class="sub">Modulated force vs saturated draw</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="head">
+      <div class="title">Apples-to-Apples Calm Air (0 m/s) IQM on Same 50 Unseen Layouts</div>
+      <div class="legend">
+        <span class="leg-item"><span class="swatch" style="background:var(--chart-4)"></span>Pre-DR (f_lr1e4ent)</span>
+        <span class="leg-item"><span class="swatch" style="background:var(--success)"></span>Carbon Wind-ADR (w1_wind_adr)</span>
+      </div>
+    </div>
+    <div class="chart-box">
+      <svg id="cmp" viewBox="0 0 680 240" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+  </div>
+</div>
+
+<script>
+const svg = document.getElementById("cmp");
+const ns = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}, text = null) {
+  const n = document.createElementNS(ns, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (text !== null) n.textContent = text;
+  svg.appendChild(n);
+  return n;
+}
+
+const rows = [
+  { label: "Seed 0", pre: 84.41, cur: 85.62 },
+  { label: "Seed 1", pre: 84.29, cur: 85.11 },
+  { label: "Seed 2 (Best)", pre: 85.10, cur: 89.54 },
+  { label: "3-Seed Aggregate", pre: 84.60, cur: 86.80 }
+];
+
+const L = 52, R = 20, T = 20, B = 38, W = 680, H = 240;
+const ymin = 78, ymax = 92;
+const Y = v => T + (1 - (v - ymin) / (ymax - ymin)) * (H - T - B);
+
+for (let v = 80; v <= 90; v += 2) {
+  el("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: "var(--border)", "stroke-width": 1 });
+  el("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--muted-foreground)" }, v + "%");
+}
+
+const gw = (W - L - R) / rows.length;
+const bw = 44;
+rows.forEach((r, i) => {
+  const cx = L + (i + 0.5) * gw;
+  const xPre = cx - bw - 4;
+  const xCur = cx + 4;
+  const hPre = (H - B) - Y(r.pre);
+  const hCur = (H - B) - Y(r.cur);
+
+  el("rect", { x: xPre, y: Y(r.pre), width: bw, height: hPre, rx: 4, fill: "var(--chart-4)", opacity: 0.85 });
+  el("text", { x: xPre + bw / 2, y: Y(r.pre) - 6, "text-anchor": "middle", "font-size": 11, fill: "var(--foreground)" }, r.pre.toFixed(1) + "%");
+
+  el("rect", { x: xCur, y: Y(r.cur), width: bw, height: hCur, rx: 4, fill: "var(--success)", opacity: 0.9 });
+  el("text", { x: xCur + bw / 2, y: Y(r.cur) - 6, "text-anchor": "middle", "font-size": 11, "font-weight": "600", fill: "var(--success)" }, r.cur.toFixed(1) + "%");
+
+  el("text", { x: cx, y: H - B + 18, "text-anchor": "middle", "font-size": 11.5, fill: "var(--muted-foreground)" }, r.label);
+});
+</script>
+</body>
+</html>

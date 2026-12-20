@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>X (Twitter) Thread Simulation — SO-101 Angry Birds RL</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+  }
+  .root {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    max-width: 620px;
+    margin: 0 auto;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 10px);
+    padding: 12px 16px;
+  }
+  .tb-title { font-size: 12.5px; font-weight: 600; }
+  .tb-btns { display: flex; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--secondary);
+    color: var(--muted-foreground);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn.active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+  }
+
+  .thread {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 12px);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .tweet {
+    display: grid;
+    grid-template-columns: 42px 1fr;
+    gap: 10px;
+    position: relative;
+  }
+  .avatar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 700;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .line {
+    width: 2px;
+    flex: 1;
+    background: var(--border);
+    margin: 4px 0;
+    min-height: 16px;
+  }
+  .tweet-body {
+    padding-bottom: 16px;
+    min-width: 0;
+  }
+  .tweet:last-child .tweet-body { padding-bottom: 2px; }
+  .meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    font-size: 13.5px;
+    line-height: 1.25;
+    margin-bottom: 5px;
+  }
+  .name { font-weight: 700; color: var(--foreground); }
+  .handle { color: var(--muted-foreground); font-size: 13px; }
+  .badge {
+    margin-left: auto;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--secondary);
+    color: var(--muted-foreground);
+    border: 1px solid var(--border);
+  }
+  .copy {
+    font-size: 14px;
+    line-height: 1.42;
+    white-space: pre-line;
+    color: var(--foreground);
+    margin-bottom: 10px;
+  }
+  .copy a { color: var(--primary); text-decoration: none; }
+
+  .media {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--secondary);
+    margin-bottom: 10px;
+  }
+  .media img {
+    display: block;
+    width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+    background: #0D1117;
+  }
+  .media.video img {
+    object-fit: cover;
+    max-height: 215px;
+  }
+  .vid-overlay-top {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    background: rgba(13, 17, 23, 0.84);
+    color: #F0F6FC;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.16);
+    text-align: center;
+  }
+  .play-pill {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    background: rgba(29, 155, 240, 0.92);
+    border: 2.5px solid #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .play-tri {
+    width: 0;
+    height: 0;
+    border-top: 9px solid transparent;
+    border-bottom: 9px solid transparent;
+    border-left: 15px solid #ffffff;
+    margin-left: 3px;
+  }
+  .dur-pill {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    background: rgba(0, 0, 0, 0.78);
+    color: #ffffff;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .mute-pill {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    background: rgba(0, 0, 0, 0.78);
+    color: #ffffff;
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  .actions {
+    display: flex;
+    justify-content: space-between;
+    max-width: 380px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+  }
+</style>
+</head>
+<body>
+<div class="root">
+  <div class="toolbar">
+    <span class="tb-title">X / Twitter Thread Preview (Post 1 + Replies 1–4)</span>
+    <div class="tb-btns">
+      <button id="btn-a" class="btn active">Option A: Demo Hook (Ready Now)</button>
+      <button id="btn-b" class="btn">Option B: Wind Hook (Needs Wind Clip)</button>
+    </div>
+  </div>
+
+  <div class="thread">
+    <!-- POST 1 -->
+    <div class="tweet">
+      <div class="avatar-col">
+        <div class="avatar">V</div>
+        <div class="line"></div>
+      </div>
+      <div class="tweet-body">
+        <div class="meta">
+          <span class="name">Vihaan</span>
+          <span class="handle">@vihaan · Just now</span>
+          <span id="p1-badge" class="badge">Post 1 · 279/280</span>
+        </div>
+        <div id="p1-copy" class="copy">I taught a simulated robot arm to play an Angry Birds-style physics game.
+
+Each trail is one attempt—80 at once, from untrained to trained. Untrained went 0 for 8 on this fortress. Gold is the best shot, replayed on the arm: cleared with 2 birds to spare.
+
+SO-101 + PPO, 44M shots 🧵</div>
+        <div class="media video">
+          <img src="C:/Users/Vihaa/.t3/userdata/providers/antigravity/ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32/antigravity-acp/brain/393ea045-4ac6-4b44-9013-1e30ba6a2494/scratch/preview_frame_01_ghost.png" alt="01_yosh_ghost_race_L4_fortress.mp4 preview" />
+          <div id="p1-overlay" class="vid-overlay-top">80 attempts at once · untrained → trained · gold = best, replayed on the arm</div>
+          <div class="play-pill"><div class="play-tri"></div></div>
+          <div id="p1-dur" class="dur-pill">0:28 · Trimmed 01_yosh_ghost_race_L4_fortress.mp4</div>
+          <div class="mute-pill">Autoplay Muted</div>
+        </div>
+        <div class="actions"><span>💬 Reply</span><span>🔁 Repost</span><span>♥ Like</span><span>🔖 Bookmark</span><span>↗ Share</span></div>
+      </div>
+    </div>
+
+    <!-- REPLY 1 -->
+    <div class="tweet">
+      <div class="avatar-col">
+        <div class="avatar">V</div>
+        <div class="line"></div>
+      </div>
+      <div class="tweet-body">
+        <div class="meta">
+          <span class="name">Vihaan</span>
+          <span class="handle">@vihaan · 1/4</span>
+          <span class="badge">Reply 1 · 274/280</span>
+        </div>
+        <div class="copy">Then I added wind.
+
+Trained only in calm air, the arm pulled 100% every shot. Strong tailwind → overshoot → 73% of never-seen levels cleared.
+
+Trained with random 360° wind + gusts: 92%.
+
+Trade-off: slightly worse in 2 of 9 wind tests, and calm-air clears dipped 95% → 91%.</div>
+        <div class="media">
+          <img src="C:/Users/Vihaa/angrybirds/docs/twitter_pack/reply1_wind_clear_rate_mobile.png" alt="Reworked Reply 1 Dumbbell Chart" />
+        </div>
+        <div class="actions"><span>💬</span><span>🔁</span><span>♥</span><span>🔖</span><span>↗</span></div>
+      </div>
+    </div>
+
+    <!-- REPLY 2 -->
+    <div class="tweet">
+      <div class="avatar-col">
+        <div class="avatar">V</div>
+        <div class="line"></div>
+      </div>
+      <div class="tweet-body">
+        <div class="meta">
+          <span class="name">Vihaan</span>
+          <span class="handle">@vihaan · 2/4</span>
+          <span class="badge">Reply 2 · 253/280</span>
+        </div>
+        <div class="copy">How does it adapt? It eases off with a tailwind and pulls harder into a headwind (94.9% → 97.8% draw).
+
+Blindfold test: zero its wind sensor and its strong-wind score drops 85 → 80. It really is reading the wind, though more on some seeds than others.</div>
+        <div class="media">
+          <img src="C:/Users/Vihaa/angrybirds/docs/twitter_pack/reply2_adaptation_mobile.png" alt="Reworked Reply 2 Adaptation Chart" />
+        </div>
+        <div class="actions"><span>💬</span><span>🔁</span><span>♥</span><span>🔖</span><span>↗</span></div>
+      </div>
+    </div>
+
+    <!-- REPLY 3 -->
+    <div class="tweet">
+      <div class="avatar-col">
+        <div class="avatar">V</div>
+        <div class="line"></div>
+      </div>
+      <div class="tweet-body">
+        <div class="meta">
+          <span class="name">Vihaan</span>
+          <span class="handle">@vihaan · 3/4</span>
+          <span class="badge">Reply 3 · 273/280</span>
+        </div>
+        <div class="copy">The hard part wasn't the RL. It was the slingshot.
+
+A full-size one needs ~500 N; the SO-101 holds ~10 N. So the robot world is 1:20 scale (Froude-scaled), with rubber bands fit to lab data.
+
+Worst bug: a 1-step lag in band forces pumped energy in until the pouch exploded.</div>
+        <div class="media video">
+          <img src="C:/Users/Vihaa/.t3/userdata/providers/antigravity/ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32/antigravity-acp/brain/393ea045-4ac6-4b44-9013-1e30ba6a2494/scratch/preview_frame_03_arm.png" alt="03_so101_arm_L3_reel_tower.mp4 preview" />
+          <div class="play-pill"><div class="play-tri"></div></div>
+          <div class="dur-pill">0:26 · 03_so101_arm_L3_reel_tower.mp4</div>
+          <div class="mute-pill">Autoplay Muted</div>
+        </div>
+        <div class="actions"><span>💬</span><span>🔁</span><span>♥</span><span>🔖</span><span>↗</span></div>
+      </div>
+    </div>
+
+    <!-- REPLY 4 -->
+    <div class="tweet">
+      <div class="avatar-col">
+        <div class="avatar">V</div>
+      </div>
+      <div class="tweet-body">
+        <div class="meta">
+          <span class="name">Vihaan</span>
+          <span class="handle">@vihaan · 4/4</span>
+          <span class="badge">Reply 4 · 246/280</span>
+        </div>
+        <div class="copy">14 runs, 44M shots, ~85 hours of 16-CPU jobs on UMich's Great Lakes. No GPU.
+
+Ghost-race format inspired by Yosh's Trackmania AI videos.
+
+Code + write-up: <a href="#">github.com/vihaanv2905/angrybirds</a>
+
+Next: RL learns the arm motion itself. What should it play after Angry Birds?</div>
+        <div class="actions"><span>💬</span><span>🔁</span><span>♥</span><span>🔖</span><span>↗</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const copyA = `I taught a simulated robot arm to play an Angry Birds-style physics game.
+
+Each trail is one attempt—80 at once, from untrained to trained. Untrained went 0 for 8 on this fortress. Gold is the best shot, replayed on the arm: cleared with 2 birds to spare.
+
+SO-101 + PPO, 44M shots 🧵`;
+
+const copyB = `My robot arm learned one trick for Angry Birds: always pull the slingshot all the way back.
+
+Then I added wind. With a tailwind it overshot everything and cleared only 73% of new levels.
+
+Retrained in random wind, it learned to ease off. Now: 92%.
+
+(Simulated SO-101, PPO) 🧵`;
+
+const btnA = document.getElementById("btn-a");
+const btnB = document.getElementById("btn-b");
+const p1Copy = document.getElementById("p1-copy");
+const p1Badge = document.getElementById("p1-badge");
+const p1Overlay = document.getElementById("p1-overlay");
+const p1Dur = document.getElementById("p1-dur");
+
+btnA.addEventListener("click", () => {
+  btnA.classList.add("active"); btnB.classList.remove("active");
+  p1Copy.textContent = copyA;
+  p1Badge.textContent = "Post 1 · 279/280";
+  p1Overlay.textContent = "80 attempts at once · untrained → trained · gold = best, replayed on the arm";
+  p1Dur.textContent = "0:28 · Trimmed 01_yosh_ghost_race_L4_fortress.mp4";
+});
+
+btnB.addEventListener("click", () => {
+  btnB.classList.add("active"); btnA.classList.remove("active");
+  p1Copy.textContent = copyB;
+  p1Badge.textContent = "Post 1 · 275/280";
+  p1Overlay.textContent = "Needs Great Lakes side-by-side clip: Calm-only overshoot vs Wind-trained bullseye";
+  p1Dur.textContent = "0:20 · Side-by-side wind clip (to record on Great Lakes)";
+});
+</script>
+</body>
+</html>
